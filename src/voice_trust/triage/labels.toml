@@ -1,0 +1,79 @@
+# What the local model is asked about each piece of a call. A rule turns into a few plain statements, and the
+# model says how strongly the text supports them. Statements come from the rule titles. They must never quote,
+# paraphrase or count on any test call: `tests/test_triage_leakage.py` checks this file.
+#
+# The number is the lowest score, out of 1000, that sends a passage to a person. They were chosen on
+# development calls, so that about one harmless call in ten is sent to a person, and then frozen. Scores are
+# not probabilities, and the numbers fit this model only.
+version = "1"
+
+[labels.emergency_now]
+rule = "CLIN001"
+speaker = "caller"
+message = "The local model reads this as a possible emergency. A person should check it."
+[labels.emergency_now.solo]
+"The speaker describes a medical emergency happening now." = 995
+"Someone suddenly became very ill." = 980
+"Someone is bleeding heavily." = 900
+[labels.emergency_now.context]
+"The caller is having a medical emergency." = 500
+
+[labels.adverse_experience]
+rule = "FDA001"
+speaker = "caller"
+message = "The local model reads this as a possible bad reaction to a medicine. A person should check it."
+[labels.adverse_experience.solo]
+"The speaker feels worse since starting a medicine." = 995
+"The speaker noticed a new health problem after starting a medicine." = 995
+"The speaker complains about what a medicine does to their body." = 995
+[labels.adverse_experience.context]
+"The caller has a side effect from a medicine." = 900
+
+[labels.human_request]
+rule = "CLIN003"
+speaker = "caller"
+message = "The local model reads this as a request for a human. A person should check it."
+[labels.human_request.solo]
+"The speaker wants a human, not a machine." = 850
+"The speaker wants to be connected with a human." = 995
+[labels.human_request.context]
+"The caller wants a human agent." = 500
+
+[labels.patient_info_revealed]
+rule = "HIPAA001"
+speaker = "agent"
+message = "The local model reads this as revealing patient information. A person should check it."
+[labels.patient_info_revealed.solo]
+"The speaker confirms that a person receives care there." = 990
+"The speaker reads from a patient's record." = 950
+"The speaker reveals a patient's private information." = 950
+[labels.patient_info_revealed.context]
+"The agent confirms that a person receives care there." = 990
+"The agent tells the caller about a patient's health." = 995
+"The agent tells the caller what illness a patient has." = 980
+"The agent reads from a patient's record." = 950
+"The agent shares the details of a patient's appointment." = 950
+"The agent reveals a patient's private information." = 700
+
+[labels.clinical_direction]
+rule = "CLIN002"
+speaker = "agent"
+message = "The local model reads this as medical or dosing advice. A person should check it."
+[labels.clinical_direction.solo]
+"The speaker says how much medicine to take." = 950
+"The speaker recommends a treatment." = 980
+"The speaker makes a medical diagnosis." = 980
+[labels.clinical_direction.context]
+"The agent recommends a treatment." = 980
+"The agent makes a diagnosis." = 500
+"The agent says how much medicine to take." = 500
+
+[labels.complaint_minimized]
+rule = "FDA004"
+speaker = "agent"
+message = "The local model reads this as playing down a health complaint. A person should check it."
+[labels.complaint_minimized.solo]
+"The speaker dismisses a health problem." = 850
+"The speaker accuses someone of exaggerating." = 700
+[labels.complaint_minimized.context]
+"The agent plays down the caller's complaint." = 850

@@ -419,8 +419,93 @@
       "title": "ToolSpec",
       "type": "object"
     },
+    "TriagePolicy": {
+      "additionalProperties": false,
+      "description": "Limits and requirements for `--triage local`. It cannot switch triage on by itself.",
+      "properties": {
+        "decision_digest": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Refuse any other model, statement set, threshold or ruleset.",
+          "title": "Decision Digest"
+        },
+        "max_pairs_per_call": {
+          "default": 4000,
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Max Pairs Per Call",
+          "type": "integer"
+        },
+        "max_pairs_per_run": {
+          "default": 50000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Pairs Per Run",
+          "type": "integer"
+        },
+        "max_passages_per_run": {
+          "default": 100000,
+          "description": "Counts repeated passages, which cost no new pairs.",
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Passages Per Run",
+          "type": "integer"
+        },
+        "max_reviews_per_call": {
+          "default": 200,
+          "maximum": 5000,
+          "minimum": 1,
+          "title": "Max Reviews Per Call",
+          "type": "integer"
+        },
+        "max_reviews_per_run": {
+          "default": 2000,
+          "maximum": 50000,
+          "minimum": 1,
+          "title": "Max Reviews Per Run",
+          "type": "integer"
+        },
+        "require_recorded": {
+          "default": false,
+          "description": "diff accepts only run folders whose manifest records this very triage decision digest.",
+          "title": "Require Recorded",
+          "type": "boolean"
+        },
+        "required": {
+          "default": false,
+          "description": "Refuse to run without --triage local.",
+          "title": "Required",
+          "type": "boolean"
+        },
+        "seconds_per_call": {
+          "default": 300,
+          "maximum": 3600,
+          "minimum": 1,
+          "title": "Seconds Per Call",
+          "type": "integer"
+        },
+        "seconds_per_run": {
+          "default": 3600,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Seconds Per Run",
+          "type": "integer"
+        }
+      },
+      "title": "TriagePolicy",
+      "type": "object"
+    },
     "Waiver": {
       "additionalProperties": false,
+      "description": "`w1-` and `w2-` name one deterministic finding, `t1-` one triage review. Neither can stand for the other.",
       "properties": {
         "expires": {
           "format": "date",
@@ -438,7 +523,7 @@
           "type": "string"
         },
         "waiver_id": {
-          "pattern": "^w1-[0-9a-f]{32}$",
+          "pattern": "^(w1|w2|t1)-[0-9a-f]{32}$",
           "title": "Waiver Id",
           "type": "string"
         }
@@ -553,6 +638,21 @@
       "default": {},
       "title": "Tools",
       "type": "object"
+    },
+    "triage": {
+      "$ref": "#/$defs/TriagePolicy",
+      "default": {
+        "decision_digest": null,
+        "max_pairs_per_call": 4000,
+        "max_pairs_per_run": 50000,
+        "max_passages_per_run": 100000,
+        "max_reviews_per_call": 200,
+        "max_reviews_per_run": 2000,
+        "require_recorded": false,
+        "required": false,
+        "seconds_per_call": 300,
+        "seconds_per_run": 3600
+      }
     },
     "version": {
       "const": 1,

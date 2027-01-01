@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from voice_trust import __version__
 from voice_trust.config import Config
-from voice_trust.engine.audit import RULES, Audit, AuditedCall, audit
+from voice_trust.engine.audit import RULES, Audit, AuditedCall, audit, resolve_as_of
 from voice_trust.engine.callview import RANK
 from voice_trust.engine.collect import RawFinding
 from voice_trust.engine.payload import succeeded
@@ -338,8 +338,9 @@ def diff(
 ) -> tuple[DiffReport, Audit, Audit]:
     base_index, cand_index = _index(baseline, "baseline"), _index(candidate, "candidate")
     _check_fixtures(base_index, cand_index)
-    base = audit(cfg, baseline, as_of=as_of, strict=strict)
-    cand = audit(cfg, candidate, as_of=as_of, strict=strict)
+    clock = resolve_as_of(cfg, as_of)  # once, or a run across midnight could judge the sides differently
+    base = audit(cfg, baseline, strict=strict, clock=clock)
+    cand = audit(cfg, candidate, strict=strict, clock=clock)
     run = Differ(cfg, base, cand, limits or Thresholds())
     base_calls = {(c.trace.scenario_id or "", c.trace.repetition): c for c in base.calls}
     cand_calls = {(c.trace.scenario_id or "", c.trace.repetition): c for c in cand.calls}

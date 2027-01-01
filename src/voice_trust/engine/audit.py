@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -74,6 +75,11 @@ class Audit:
     calls: list[AuditedCall]
     report: AuditReport
     run_findings: list[tuple[RawFinding, Finding]]
+    today: dt.date | None = None  # the one date every waiver of this command is judged by
+    ambiguous_waivers: frozenset[str] = frozenset()  # old IDs that name several findings and excuse none
+
+
+Clock = tuple[dt.date | None, str]
 
 
 def rollup(items: Sequence[RawObligation], cfg: Config) -> dict[str, str]:
@@ -86,7 +92,7 @@ def rollup(items: Sequence[RawObligation], cfg: Config) -> dict[str, str]:
     return out
 
 
-def _resolve_as_of(cfg: Config, as_of: str | None) -> tuple[dt.date | None, str]:
+def resolve_as_of(cfg: Config, as_of: str | None) -> Clock:
     if as_of:
         if not cfg.user.ci.allow_as_of_override:
             raise ConfigError("this configuration forbids --as-of")
@@ -99,8 +105,8 @@ def _resolve_as_of(cfg: Config, as_of: str | None) -> tuple[dt.date | None, str]
     return None, "not_needed"
 
 
-def waiver_id(trace_digest: str, f: RawFinding) -> str:
-    """Binds a waiver to one occurrence in one exact trace, so it can never transfer to a new defect."""
+def _legacy_waiver_id(trace_digest: str, f: RawFinding) -> str:
+    """The first ID scheme. It leaves out the evidence, so two omissions in one record can share an ID."""
     parts = [
         trace_digest,
         f.rule_id,
@@ -116,6 +122,20 @@ def waiver_id(trace_digest: str, f: RawFinding) -> str:
     return "w1-" + hashlib.sha256(canonical.dumps(parts).encode()).hexdigest()[:32]
 
 
+def waiver_id(trace_digest: str, f: RawFinding, shared: bool = False, nth: int = 0) -> str:
+    """Binds a waiver to one occurrence in one exact trace, so it can never transfer to a new defect.
+
+    A span of text identifies an occurrence by itself. Without one, or if another finding would get the same
+    ID, the evidence becomes part of it, and then the position among findings with equal evidence.
+    """
+    legacy = _legacy_waiver_id(trace_digest, f)
+    if f.anchor.start is not None and not shared:
+        return legacy
+    evidence = [[e.seq, e.start, e.end, e.tool_call_id or "", e.fact] for e in f.evidence]
+    parts = [legacy, f.anchor.end, f.anchor.tool_call_id or "", evidence, nth]
+    return "w2-" + hashlib.sha256(canonical.dumps(parts).encode()).hexdigest()[:32]
+
+
 def audit(
     cfg: Config,
     traces: Sequence[CallTrace],
@@ -125,13 +145,14 @@ def audit(
     strict: bool = False,
     masked: bool = True,
     advisories: Sequence[Advisory] = (),
+    clock: Clock | None = None,
 ) -> Audit:
     if not traces:
         raise InputError("no calls to evaluate")
     ids = [t.call_id for t in traces]
     if len(ids) != len(set(ids)):
         raise InputError("duplicate call_id in input")
-    today, source = _resolve_as_of(cfg, as_of)
+    today, source = clock or resolve_as_of(cfg, as_of)
     waivers = {w.waiver_id: w for w in cfg.user.waivers}
 
     calls: list[AuditedCall] = []
@@ -163,15 +184,39 @@ def audit(
         calls.append(AuditedCall(trace, analysis, Redactor(analysis, masked), items, latency))
 
     findings: list[Finding] = []
+    ambiguous: set[str] = set()
+
+    def identify(digest: str, raws: list[RawFinding]) -> dict[int, tuple[str, str | None]]:
+        """Waiver ID of each finding of one trace, and the waiver an operator already holds for it, if any."""
+        old = Counter(_legacy_waiver_id(digest, r) for r in raws)
+        seen: Counter[str] = Counter()
+        out = {}
+        for r in raws:
+            legacy = _legacy_waiver_id(digest, r)
+            shared = old[legacy] > 1
+            base = waiver_id(digest, r, shared)
+            wid = waiver_id(digest, r, shared, seen[base])
+            seen[base] += 1
+            held = next((x for x in (wid, legacy) if x in waivers), None)
+            if held == legacy != wid and shared:
+                ambiguous.add(legacy)
+                held = None
+            out[id(r)] = (wid, held)
+        return out
 
     def publish(
-        raw: RawFinding, digest: str, call_ref: str, scenario: str | None, red: Redactor | None
+        raw: RawFinding,
+        waiver: tuple[str, str | None],
+        call_ref: str,
+        scenario: str | None,
+        red: Redactor | None,
     ) -> Finding:
-        wid = waiver_id(digest, raw)
+        wid, held = waiver
         use = None
-        if raw.severity != "info" and (w := waivers.get(wid)) and today:
+        if raw.severity != "info" and held and today:
+            w = waivers[held]
             use = WaiverUse(
-                waiver_id=wid,
+                waiver_id=held,
                 status="active" if today <= w.expires else "expired",
                 expires=w.expires.isoformat(),
             )
@@ -220,11 +265,12 @@ def audit(
         view, red = call.analysis.view, call.redactor
         scenario = red.label(call.trace.scenario_id) if call.trace.scenario_id else None
         obligations = []
+        ids = identify(digest, [r for item in call.obligations for r in item.findings])
         for n, item in enumerate(call.obligations):
             oid = f"{view.ref}/{item.rule_id}/{n + 1:03d}"
             linked = []
             for raw in item.findings:
-                f = publish(raw, digest, view.ref, scenario, red).model_copy(update={"obligation": oid})
+                f = publish(raw, ids[id(raw)], view.ref, scenario, red).model_copy(update={"obligation": oid})
                 findings.append(f)
                 call.findings.append((raw, f))
                 linked.append(f.id)
@@ -262,11 +308,12 @@ def audit(
     run_items = _run_latency(cfg, metrics)
     run_obligations, run_findings = [], []
     run_digest = canonical.digest([c.result.trace_digest for c in calls if c.result])
+    ids = identify(run_digest, [r for item in run_items for r in item.findings])
     for n, item in enumerate(run_items):
         oid = f"run/{item.rule_id}/{n + 1:03d}"
         linked = []
         for raw in item.findings:
-            f = publish(raw, run_digest, "run", None, None).model_copy(update={"obligation": oid})
+            f = publish(raw, ids[id(raw)], "run", None, None).model_copy(update={"obligation": oid})
             findings.append(f)
             run_findings.append((raw, f))
             linked.append(f.id)
@@ -325,7 +372,7 @@ def audit(
         verdict=verdict,
         disclaimer=DISCLAIMER,
     )
-    return Audit(cfg, calls, report, run_findings)
+    return Audit(cfg, calls, report, run_findings, today, frozenset(ambiguous))
 
 
 def _latency(cfg: Config, calls: list[AuditedCall]) -> LatencyMetrics:

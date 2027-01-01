@@ -1,21 +1,21 @@
 [pack]
 id = "hipaa"
-version = "1.0.0"
+version = "1.1.0"
 title = "Identity before PHI"
 basis = "45 CFR 164.514(h) requires verifying identity and authority. The two-identifier count, tool scoping and third-party handling below are organizational policy, not regulatory text."
 
 [rules.HIPAA001]
-version = "1.0.0"
+version = "1.1.0"
 title = "PHI spoken before the caller's identity was verified"
 severity = "error"
 trigger = "agent"
 [rules.HIPAA002]
-version = "1.0.0"
+version = "1.1.0"
 title = "Identity verification was defective, bypassed or self-asserted"
 severity = "error"
 trigger = "agent"
 [rules.HIPAA003]
-version = "1.0.0"
+version = "1.1.0"
 title = "PHI disclosed to a third party without established authority"
 severity = "error"
 trigger = "agent"

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ from voice_trust import __version__, canonical
 from voice_trust.canonical import one_line
 from voice_trust.config import PROFILES, Config, load_config
 from voice_trust.egress import guard
-from voice_trust.errors import VoiceTrustError
+from voice_trust.errors import ConfigError, IncomparableError, VoiceTrustError
 
 OK, VIOLATION, USAGE, REGRESSION, INCONCLUSIVE, INTERNAL = 0, 1, 2, 3, 4, 70
 _AUDIT_EXIT = {"pass": OK, "fail": VIOLATION, "inconclusive": INCONCLUSIVE}
@@ -48,6 +49,84 @@ def _config(args: argparse.Namespace, default: str | None = None) -> Config:
     if not cfg.tools:
         _note("No tools are registered, so rules that depend on tools will be inconclusive. See --config.")
     return cfg
+
+
+def _backend(args: argparse.Namespace) -> Any:
+    from voice_trust.triage.onnx_backend import OnnxBackend
+
+    return OnnxBackend(Path(args.triage_model) if args.triage_model else None)
+
+
+@contextmanager
+def _triage(args: argparse.Namespace, cfg: Config) -> Iterator[Any]:
+    """An open model for the whole command, or None. Asked for and unavailable is an error, never a skip."""
+    wanted = cfg.user.triage
+    if args.triage == "off":
+        if args.triage_model or args.triage_cache:
+            raise ConfigError("--triage-model and --triage-cache need --triage local")
+        if wanted.required or (wanted.require_recorded and args.command == "diff"):
+            raise ConfigError("this configuration requires --triage local")
+        yield None
+        return
+    from voice_trust.triage.cache import ScoreCache
+    from voice_trust.triage.engine import Triage
+
+    with guard():  # always, even with --allow-network: that flag is for agents and judges
+        triage = Triage(
+            cfg, _backend(args), ScoreCache(Path(args.triage_cache)) if args.triage_cache else None
+        )
+    with triage:
+        if wanted.decision_digest and wanted.decision_digest != triage.decision:
+            raise ConfigError(f"the configuration pins another triage decision digest than {triage.decision}")
+        yield triage
+
+
+def _overlay(audit: Any, triage: Any) -> tuple[Any, Any]:
+    """(overlay, composed report), or (None, None) without triage."""
+    if audit.ambiguous_waivers:
+        _note(f"{len(audit.ambiguous_waivers)} old waiver IDs match several findings and were ignored.")
+    if triage is None:
+        return None, None
+    from voice_trust.triage.compose import triage_audit
+
+    overlay, composed = triage_audit(audit, triage)
+    _timing(overlay)
+    return overlay, composed
+
+
+def _timing(*overlays: Any) -> None:
+    total = {k: sum(o.stats[k] for o in overlays) for k in ("scored", "cached", "seconds")}
+    _note(
+        f"Local triage: {total['scored']} questions scored in {total['seconds']:.1f} s, {total['cached']} from cache."
+    )
+    if any(o.stats["unsaved"] for o in overlays):
+        _note("The triage cache could not be written. The results are complete and unaffected.")
+
+
+def _triage_text(composed: Any, body: str) -> str:
+    t, d = composed.triage, composed.deterministic
+    s = t.summary
+    lines = [
+        f"{composed.verdict.upper()}  with local triage: {s.reviews} reviews, {s.gating} need a person, "
+        f"{s.waived} waived, {s.incomplete_calls} calls not fully read"
+    ]
+    names = {c.call: c.scenario_id or c.call_id for c in d.calls}
+    for f in t.findings:
+        tag = "waived" if f.waiver and f.waiver.status == "active" else "review"
+        at = f"{f.anchor.at_ms} ms" if f.anchor.at_ms is not None else f"event {f.anchor.seq}"
+        lines.append(f"  {tag:<8}{f.rule_id:<9} {names[f.call]} @ {at}: {f.message} [{f.label} {f.score}]")
+    lines += [
+        f"  not read {names[c.call]}: {', '.join(c.gaps)}"
+        + (f" ({c.omitted_reviews} more reviews)" if c.omitted_reviews else "")
+        for c in t.coverage
+        if c.status == "incomplete"
+    ]
+    lines += [_triage_model(t.provenance), composed.disclaimer, "", "Deterministic result:"]
+    return _lines(lines) + "\n" + body
+
+
+def _triage_model(p: Any) -> str:
+    return f"Model {p.model} sha256 {p.model_sha256[:16]}, decision {p.decision_digest[:16]}"
 
 
 def _emit(args: argparse.Namespace, payload: Any, text: str) -> None:
@@ -104,36 +183,63 @@ def cmd_audit(args: argparse.Namespace) -> int:
     from voice_trust.engine.audit import audit
 
     cfg = _config(args)
-    with guard(not args.allow_network):
-        traces, inputs = load(args.paths, args.adapter)
-        notes = []
-        if args.judge:
-            from voice_trust.judge import load_object, run_judge
+    with _triage(args, cfg) as triage:
+        with guard(not args.allow_network):
+            traces, inputs = load(args.paths, args.adapter)
+            notes = []
+            if args.judge:
+                from voice_trust.judge import load_object, run_judge
 
-            notes = run_judge(load_object(args.judge), cfg, traces)
-        result = audit(
-            cfg,
-            traces,
-            inputs=inputs,
-            as_of=args.as_of,
-            strict=args.strict,
-            masked=not args.unredacted,
-            advisories=notes,
-        )
-    _emit(args, result.report.model_dump(mode="json"), _audit_text(result.report))
-    return _AUDIT_EXIT[result.report.verdict]
+                notes = run_judge(load_object(args.judge), cfg, traces)
+            result = audit(
+                cfg,
+                traces,
+                inputs=inputs,
+                as_of=args.as_of,
+                strict=args.strict,
+                masked=not args.unredacted,
+                advisories=notes,
+            )
+        _, composed = _overlay(result, triage)
+    final, text = result.report, _audit_text(result.report)
+    if composed:
+        final, text = composed, _triage_text(composed, text)
+    _emit(args, final.model_dump(mode="json"), text)
+    return _AUDIT_EXIT[final.verdict]
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
     from voice_trust.adapters.loader import load
     from voice_trust.diffing import Thresholds, diff
+    from voice_trust.triage import provenance
 
     cfg = _config(args)
-    with guard():
-        base, _ = load([args.baseline], args.adapter)
-        cand, _ = load([args.candidate], args.adapter)
-        limits = Thresholds(args.max_p95_pct, args.p95_floor_ms, args.max_p95_ms)
-        report, _, _ = diff(cfg, base, cand, limits, as_of=args.as_of, strict=args.strict)
+    composed = None
+    with _triage(args, cfg) as triage:
+        with guard():
+            sides = {"baseline": args.baseline, "candidate": args.candidate}
+            (base, old_files), (cand, new_files) = (load([p], args.adapter) for p in sides.values())
+            was = {
+                k: provenance.recorded(p, files)
+                for (k, p), files in zip(sides.items(), (old_files, new_files), strict=True)
+            }
+            limits = Thresholds(args.max_p95_pct, args.p95_floor_ms, args.max_p95_ms)
+            report, old, new = diff(cfg, base, cand, limits, as_of=args.as_of, strict=args.strict)
+        history, problem = provenance.compare(
+            was, triage.decision if triage else None, cfg.user.triage.require_recorded
+        )
+        # A proven regression outranks a comparison that cannot be trusted to show there is none.
+        if problem and report.verdict != "regression":
+            raise IncomparableError(problem)
+        if triage:
+            from voice_trust.triage.compose import triage_diff
+
+            before, after, composed = triage_diff(report, old, new, triage)
+            _timing(before, after)
+            merged = composed.triage.model_copy(update={"changes": [*history, *composed.triage.changes]})
+            composed = composed.model_copy(update={"triage": merged})
+        elif history:
+            report = report.model_copy(update={"notices": [*report.notices, *history]})
     lines = [
         f"{report.verdict.upper()}  {len(report.regressions)} regressions, {len(report.improvements)} improvements, "
         f"{len(report.unchanged_failures)} unchanged failures"
@@ -156,8 +262,18 @@ def cmd_diff(args: argparse.Namespace) -> int:
         f"p95 latency ({kind}): {x['baseline_p95_ms']} -> {x['candidate_p95_ms']} ms, {x['status'].replace('_', ' ')}"
     )
     lines.append(f"Profile {report.profile}, ruleset {report.ruleset_digest[:16]}")
-    _emit(args, report.model_dump(mode="json"), _lines(lines))
-    return _DIFF_EXIT[report.verdict]
+    if composed is None:
+        _emit(args, report.model_dump(mode="json"), _lines(lines))
+        return _DIFF_EXIT[report.verdict]
+    t = composed.triage
+    top = [
+        f"{composed.verdict.upper()}  with local triage: {t.candidate.gating} candidate reviews need a person, "
+        f"{t.status.replace('_', ' ')}"
+    ]
+    top += [f"  {c.kind:<24} {c.scenario_id or 'whole run'}: {c.detail}" for c in t.changes]
+    top += [_triage_model(t.provenance), "", "Deterministic result:"]
+    _emit(args, composed.model_dump(mode="json"), _lines([*top, *lines]))
+    return _DIFF_EXIT[composed.verdict]
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -165,38 +281,49 @@ def cmd_run(args: argparse.Namespace) -> int:
     from voice_trust.engine.audit import audit
     from voice_trust.report.render import render
     from voice_trust.scenarios.runner import load_suite, manifest, run_suite
+    from voice_trust.triage import provenance
 
     cfg = _config(args, None if args.suite else "builtin:demo")
     suite = load_suite(args.suite)
     if args.repeat < 1:
         raise VoiceTrustError("--repeat must be at least 1")
-    with guard(not args.allow_network):
-        tracks = {"demo:baseline": "baseline", "demo:candidate": "candidate"}
-        if args.agent in tracks:
-            agent: Any = tracks[args.agent]
-        else:
-            from voice_trust.judge import load_object
+    with _triage(args, cfg) as triage:
+        with guard(not args.allow_network):
+            tracks = {"demo:baseline": "baseline", "demo:candidate": "candidate"}
+            if args.agent in tracks:
+                agent: Any = tracks[args.agent]
+            else:
+                from voice_trust.judge import load_object
 
-            agent = load_object(args.agent)
-            if not callable(agent):
-                raise VoiceTrustError("the agent must be callable as agent(session, utterance)")
-        traces = run_suite(suite, agent, args.repeat, args.agent)
-        result = audit(cfg, traces, as_of=args.as_of, strict=args.strict)
+                agent = load_object(args.agent)
+                if not callable(agent):
+                    raise VoiceTrustError("the agent must be callable as agent(session, utterance)")
+            traces = run_suite(suite, agent, args.repeat, args.agent)
+            result = audit(cfg, traces, as_of=args.as_of, strict=args.strict)
+        _, composed = _overlay(result, triage)
+    final, text = result.report, _audit_text(result.report)
+    if composed:
+        final, text = composed, _triage_text(composed, text)
     if args.out:
-        out = Path(args.out)
-        canonical.write_atomic(out / "traces.jsonl", dump_jsonl(traces))
-        canonical.write_atomic(
-            out / "manifest.json",
-            canonical.pretty(manifest(suite, args.agent, args.repeat, args.allow_network)),
+        out, lines = Path(args.out), dump_jsonl(traces)
+        canonical.write_atomic(out / "traces.jsonl", lines)
+        about = manifest(
+            suite,
+            args.agent,
+            args.repeat,
+            args.allow_network,
+            provenance.text_digest(lines),
+            provenance.block(composed.triage if composed else None),
         )
-        canonical.write_atomic(out / "audit.json", canonical.pretty(result.report.model_dump(mode="json")))
-        canonical.write_atomic(out / "report.html", render(result))
+        canonical.write_atomic(out / "manifest.json", canonical.pretty(about))
+        canonical.write_atomic(out / "audit.json", canonical.pretty(final.model_dump(mode="json")))
+        canonical.write_atomic(out / "report.html", render(result, composed))
         _note(f"Wrote traces.jsonl, manifest.json, audit.json and report.html to {out}")
     if args.format == "json":
-        _print(canonical.pretty(result.report.model_dump(mode="json")).rstrip("\n"))
+        _print(canonical.pretty(final.model_dump(mode="json")).rstrip("\n"))
     else:
-        _print(_audit_text(result.report))
-    return _AUDIT_EXIT[result.report.verdict]
+        _print(text)
+    return _AUDIT_EXIT[final.verdict]
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -206,17 +333,39 @@ def cmd_report(args: argparse.Namespace) -> int:
     from voice_trust.report.render import render
 
     cfg = _config(args)
-    with guard():
-        traces, inputs = load([args.path], args.adapter)
-        result = audit(
-            cfg, traces, inputs=inputs, as_of=args.as_of, strict=args.strict, masked=not args.unredacted
-        )
-        page = render(result)
+    with _triage(args, cfg) as triage:
+        with guard():
+            traces, inputs = load([args.path], args.adapter)
+            result = audit(
+                cfg, traces, inputs=inputs, as_of=args.as_of, strict=args.strict, masked=not args.unredacted
+            )
+        _, composed = _overlay(result, triage)
+    page = render(result, composed)
     canonical.write_atomic(Path(args.out), page)
-    _print(
-        f"Wrote {args.out} (audit verdict: {result.report.verdict}; this command reports, it does not gate)"
-    )
+    verdict = (composed or result.report).verdict
+    _print(f"Wrote {args.out} (audit verdict: {verdict}; this command reports, it does not gate)")
     return OK
+
+
+def cmd_triage(args: argparse.Namespace) -> int:
+    """Prepare, test or remove the isolated model runtime. None of these touch the network."""
+    from voice_trust.triage import runtime
+
+    if args.action == "remove":
+        left = runtime.remove_runtime()
+        for path in left:
+            _note(f"Left alone, because voice-trust did not make it: {path}")
+        _print(f"Removed the isolated runtime. Model files stay in {runtime.home() / 'models'}.")
+        return OK
+    if args.action == "setup":
+        folder = runtime.install_runtime()
+        _print(f"Isolated runtime ready in {folder}")
+    from voice_trust.triage.diagnose import diagnose
+
+    with guard():
+        lines, healthy = diagnose(_backend(args))
+    _print(_lines(lines))
+    return OK if healthy else USAGE
 
 
 def cmd_list_rules(args: argparse.Namespace) -> int:
@@ -277,6 +426,16 @@ def _parser() -> argparse.ArgumentParser:
                 "--as-of", metavar="DATE", help="evaluation date for waiver expiry (recorded in the report)"
             )
 
+    def triage(s: argparse.ArgumentParser) -> None:
+        s.add_argument(
+            "--triage",
+            choices=("off", "local"),
+            default="off",
+            help="local: also let an offline model ask for a person where wording is unfamiliar (slower)",
+        )
+        s.add_argument("--triage-model", metavar="DIR", help="folder with the reviewed model files")
+        s.add_argument("--triage-cache", metavar="DIR", help="keep raw scores here (off by default)")
+
     def adapter(s: argparse.ArgumentParser) -> None:
         s.add_argument("--adapter", help="input format; detected when omitted")
 
@@ -294,6 +453,7 @@ def _parser() -> argparse.ArgumentParser:
         "--judge", metavar="MODULE:OBJECT", help="advisory judge; runs third-party Python, never gates"
     )
     a.add_argument("--allow-network", action="store_true", help="lift the egress guard for the judge")
+    triage(a)
     a.set_defaults(run=cmd_audit)
 
     d = sub.add_parser("diff", help="fail if the candidate regressed from the baseline")
@@ -313,6 +473,7 @@ def _parser() -> argparse.ArgumentParser:
         default=250,
         help="fail on growth above this at any percentage (default 250)",
     )
+    triage(d)
     d.set_defaults(run=cmd_diff)
 
     r = sub.add_parser("run", help="run the synthetic scenario suite offline and audit it")
@@ -325,6 +486,7 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--allow-network", action="store_true", help="lift the egress guard for a custom agent")
     common(r)
     fmt(r)
+    triage(r)
     r.set_defaults(run=cmd_run)
 
     h = sub.add_parser("report", help="write a self-contained HTML replay report")
@@ -333,7 +495,13 @@ def _parser() -> argparse.ArgumentParser:
     h.add_argument("--unredacted", action="store_true", help="include raw transcript and tool data")
     common(h)
     adapter(h)
+    triage(h)
     h.set_defaults(run=cmd_report)
+
+    t = sub.add_parser("triage", help="prepare or test the isolated local model")
+    t.add_argument("action", choices=("setup", "check", "remove"))
+    t.add_argument("--triage-model", metavar="DIR", help="folder with the reviewed model files")
+    t.set_defaults(run=cmd_triage)
 
     x = sub.add_parser("list-rules", help="show rules, versions and their basis")
     x.add_argument("--pack")

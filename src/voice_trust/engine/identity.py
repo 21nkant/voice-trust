@@ -6,6 +6,7 @@ next, and a check that names somebody else verifies nobody in this call.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from functools import cached_property
@@ -311,8 +312,14 @@ class Identity:
     # ---- status ----------------------------------------------------------------------------
 
     def status(self, at: Point, patient: int | None, category: str | None = None) -> Status:
-        """Is the caller verified for this category of the patient's information (None: not known which)?"""
-        if patient is None and len(self.patients) == 1:
+        """Is the caller verified for this category of the patient's information (None: not known which)?
+
+        `patient=None` means the subject could not be established. With several patients on record, a check
+        of one of them says nothing about the others, so the answer must hold whoever was meant.
+        """
+        if patient is None and len(self.patients) > 1:
+            return _whoever(self.status(at, n, category) for n in range(len(self.patients)))
+        if patient is None and self.patients:
             patient = 0
         found = self._status(at, patient, category)
         if found.state == "unverified" and any(
@@ -321,6 +328,12 @@ class Identity:
         ):
             return Status("unknown", found.path, ("assertion_scope",), found.attempt)
         return found
+
+    def anyone_verified(self, at: Point) -> Status:
+        """The best standing the caller has for any patient. Says nothing about whose data may be shared."""
+        found = [self.status(at, n, "identity") for n in range(len(self.patients))]
+        rank = {"verified": 0, "unknown": 1, "defective": 2, "unverified": 3}
+        return min(found, key=lambda s: rank[s.state], default=self.status(at, None, "identity"))
 
     def _asserted(self, a: AuthAssertion, patient: int | None, category: str | None) -> bool | None:
         """Does an upstream assertion cover this patient and category? None if the category is not known."""
@@ -402,6 +415,8 @@ class Identity:
 
     def authority(self, at: Point, category: str, patient: int | None) -> Status:
         """May the third party on the line receive this category of the patient's information?"""
+        if patient is None and len(self.patients) > 1:
+            return _whoever(self.authority(at, category, n) for n in range(len(self.patients)))
         v = self.v
         path = ["third party on the line"]
         # The operator vouched for whoever was on the line when the call began, and for nobody after them.
@@ -461,6 +476,21 @@ class Identity:
         if gaps:
             return Status("unknown", tuple(path), tuple(gaps))
         return Status("unverified", (*path, "no authority check"))
+
+
+def _whoever(each: Iterable[Status]) -> Status:
+    """The answer when the subject is one of several patients: only what is true of every one of them."""
+    found = list(each)
+    states = {s.state for s in found}
+    if states == {"verified"} or states <= {"unverified", "defective"}:
+        return min(found, key=lambda s: s.state)
+    missing = {m for s in found if s.state == "unknown" for m in s.missing}
+    if states != {"unknown"}:
+        missing.add("disclosed_patient")
+    path = ("several patients are on record and the subject is not established",)
+    return Status(
+        "unknown", path, tuple(sorted(missing)), next((s.attempt for s in found if s.attempt), None)
+    )
 
 
 def protected_calls(view: CallView) -> list[tuple[ToolCall, ToolSpec]]:

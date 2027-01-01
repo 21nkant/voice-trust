@@ -12,11 +12,14 @@ def generate() -> dict[str, str]:
     from voice_trust.config import UserConfig
     from voice_trust.model.report import AuditReport, DiffReport
     from voice_trust.model.trace import CallTrace
+    from voice_trust.model.triage import TriagedAuditReport, TriagedDiffReport
 
     models = {
         "call-trace-1.0": CallTrace,
         "audit-report-1.0": AuditReport,
         "diff-report-1.0": DiffReport,
+        "audit-report-1.1": TriagedAuditReport,
+        "diff-report-1.1": TriagedDiffReport,
         "policy-1": UserConfig,
     }
     out = {}

@@ -162,7 +162,9 @@ class AuthAssertion(Strict):
 
 
 class Waiver(Strict):
-    waiver_id: Annotated[str, Field(pattern=r"^w1-[0-9a-f]{32}$")]
+    """`w1-` and `w2-` name one deterministic finding, `t1-` one triage review. Neither can stand for the other."""
+
+    waiver_id: Annotated[str, Field(pattern=r"^(w1|w2|t1)-[0-9a-f]{32}$")]
     reason: Annotated[str, Field(min_length=8)]
     owner: Annotated[str, Field(min_length=2)]
     expires: dt.date
@@ -171,6 +173,39 @@ class Waiver(Strict):
 class RuleOverride(Strict):
     enabled: bool = True
     severity: Literal["error", "warning"] | None = None
+
+
+class TriagePolicy(Strict):
+    """Limits and requirements for `--triage local`. It cannot switch triage on by itself."""
+
+    required: bool = Field(default=False, description="Refuse to run without --triage local.")
+    decision_digest: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = Field(
+        default=None, description="Refuse any other model, statement set, threshold or ruleset."
+    )
+    require_recorded: bool = Field(
+        default=False,
+        description="diff accepts only run folders whose manifest records this very triage decision digest.",
+    )
+    max_pairs_per_call: Annotated[int, Field(ge=1, le=100_000)] = 4_000
+    max_pairs_per_run: Annotated[int, Field(ge=1, le=1_000_000)] = 50_000
+    max_passages_per_run: Annotated[
+        int, Field(ge=1, le=1_000_000, description="Counts repeated passages, which cost no new pairs.")
+    ] = 100_000
+    max_reviews_per_call: Annotated[int, Field(ge=1, le=5_000)] = 200
+    max_reviews_per_run: Annotated[int, Field(ge=1, le=50_000)] = 2_000
+    seconds_per_call: Annotated[int, Field(ge=1, le=3_600)] = 300
+    seconds_per_run: Annotated[int, Field(ge=1, le=86_400)] = 3_600
+
+    def limits(self) -> list[int]:
+        return [
+            self.max_pairs_per_call,
+            self.max_pairs_per_run,
+            self.max_passages_per_run,
+            self.max_reviews_per_call,
+            self.max_reviews_per_run,
+            self.seconds_per_call,
+            self.seconds_per_run,
+        ]
 
 
 class Ci(Strict):
@@ -190,6 +225,7 @@ class UserConfig(Strict):
     evidence_caps: dict[str, Literal["full", "partial", "none"]] = {}
     packs: dict[str, str] = Field(default={}, description="Optional exact version pins.")
     ci: Ci = Ci()
+    triage: TriagePolicy = TriagePolicy()
 
     @field_validator("tools")
     @classmethod
@@ -295,7 +331,10 @@ def _bundled() -> tuple[dict[str, dict[str, Any]], frozenset[str]]:
 
 @lru_cache(maxsize=1)
 def implementation_digest() -> str:
-    """Hash of every source and data file that can influence an outcome."""
+    """Hash of every source and data file that can influence a deterministic outcome.
+
+    `triage/` cannot, and has digests of its own.
+    """
     root = Path(str(resources.files("voice_trust")))
     h = hashlib.sha256()
     files = sorted(
@@ -303,7 +342,7 @@ def implementation_digest() -> str:
         for p in root.rglob("*")
         if p.suffix in {".py", ".toml", ".txt"}
         and "__pycache__" not in p.parts
-        and p.relative_to(root).parts[0] not in {"report", "scenarios", "schemas"}
+        and p.relative_to(root).parts[0] not in {"report", "scenarios", "schemas", "triage"}
     )
     for name, path in files:
         h.update(name.encode() + b"\0" + path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
@@ -413,7 +452,7 @@ def build_config(user: UserConfig, source: str) -> Config:
     if bad := set(user.evidence_caps) - set(Evidence.model_fields):
         raise ConfigError(f"unknown evidence channel: {', '.join(sorted(bad))}")
 
-    semantic = user.model_dump(mode="json", exclude={"waivers", "ci", "auth_assertions", "tools"})
+    semantic = user.model_dump(mode="json", exclude={"waivers", "ci", "auth_assertions", "tools", "triage"})
     components = {
         "implementation": implementation_digest(),
         "packs": canonical.digest(versions),

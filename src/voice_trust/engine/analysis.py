@@ -10,8 +10,9 @@ from voice_trust.engine.callview import CallView
 from voice_trust.engine.cases import SERIOUS, Cases
 from voice_trust.engine.disclosure import Disclosures
 from voice_trust.engine.identity import Identity
+from voice_trust.facts import language
 from voice_trust.facts.text import CALENDAR, doc_of
-from voice_trust.model.trace import CallTrace
+from voice_trust.model.trace import CallTrace, Turn
 
 UNSETTLED = frozenset({"revised_transcript", "missing_transcript", "incomplete_stream"})
 
@@ -96,10 +97,26 @@ class Analysis:
         return not any(d.kind in UNSETTLED for d in self.view.trace.defects)
 
     @cached_property
-    def supported_language(self) -> bool:
-        """The packs read English. A wrong or missing locale claim is caught by the share of known words."""
+    def english_locale(self) -> bool:
         locale = self.view.trace.metadata.locale.replace("_", "-").casefold()
-        if locale.split("-")[0] not in {"en", "eng"}:
+        return locale.split("-")[0] in {"en", "eng"}
+
+    def readable(self, turn: Turn) -> str:
+        """Can English rules read this turn: yes, no or unsure? See `facts/language.py`."""
+        return language.readable(turn.text, self.cfg.vocab.common, self._own_words)
+
+    @cached_property
+    def _own_words(self) -> frozenset[str]:
+        """Names on record and configured products. They are strange words in every language."""
+        names = [k.value for k in self.view.known if k.type == "name"]
+        return frozenset(t.norm for n in names for t in doc_of(n).toks) | self.cfg.lex("product").words
+
+    @cached_property
+    def supported_language(self) -> bool:
+        """The packs read English. A wrong or missing locale claim is caught by the words themselves."""
+        if not self.english_locale or any(
+            t.role != "system" and self.readable(t) == language.NO for t in self.view.turns
+        ):
             return False
         words = [t for turn in self.view.turns for t in self.view.doc(turn).toks if t.norm.isalpha()]
         known = sum(t.stem in self.cfg.vocab.common for t in words)

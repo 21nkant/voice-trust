@@ -27,15 +27,16 @@ voice-trust report cand --config builtin:demo --out report.html
 | `diff BASELINE CANDIDATE` | Re-audits both sides with one ruleset and fails on regressions. |
 | `run` | Plays the bundled synthetic scenarios against a scripted or custom agent, then audits them. |
 | `report PATH` | Writes one self-contained HTML replay page. It always re-audits and never gates. |
+| `triage setup\|check\|remove` | Prepares, tests or removes the optional [local model](#local-triage). |
 | `list-rules` | Shows rules, versions and what each pack is based on. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | No violation, and every required check had enough evidence |
 | 1 | At least one violation |
-| 2 | Bad input or configuration, runs that cannot be compared, or blocked network access |
+| 2 | Bad input or configuration, runs that cannot be compared, blocked network access, or local triage that cannot start |
 | 3 | `diff` found a regression |
-| 4 | No violation, but a required check could not be judged |
+| 4 | No violation, but a required check could not be judged or local triage asks for a person |
 | 70 | Internal error. Only the exception type and location are printed, because messages can hold PHI. |
 
 In CI, treat every non-zero code as a failure. Code 4 means "someone should look", not "fine".
@@ -90,6 +91,9 @@ A profile decides which rules must be conclusive. The others still run, but thei
 A waiver needs an exact ID from a report, a reason, an owner and an expiry date. The ID is bound to that exact trace and
 finding, so it cannot excuse a new defect. The rule outcome still shows as failed.
 
+IDs start with `w1-` or `w2-` for rule findings and with `t1-` for [local triage](#local-triage). An old `w1-` waiver that
+turns out to match several findings is ignored, and a note tells you so. Waive each finding by its new ID.
+
 ## Rules
 
 | Pack | Rules |
@@ -136,6 +140,99 @@ Rules on structured data have limits too. PHI in payloads is found by field name
 you supply, so an unlabelled identifier in an unknown format can pass. Case fields are matched to what the caller said,
 which is lexical. Event order and latency are only as good as the source's clock and its stated evidence. Before
 production use, score the tool on your own labelled calls and extend the packs.
+
+## Local triage
+
+`--triage local` adds a small language model that runs on your PC and asks a person to look where wording is unfamiliar.
+It is off by default, works with `audit`, `diff`, `run` and `report`, and needs 64-bit Windows and about 2.4 GB of
+memory.
+
+- It can only turn a pass into "a person should look" (exit 4). It never adds a violation, never removes one, and the rule
+  result is printed unchanged beside it.
+- It also flags calls your agent handled **correctly**, because it reads words and not tool calls. Plan for someone to read
+  the reviews, or waive them by their `t1-` ID.
+- If the model is missing, changed, slow or crashes, the result is exit 2 or 4, never a pass.
+- The model runs in a Windows container without network access, whatever other options you pass.
+
+Set it up once. Only the downloads use the network:
+
+```powershell
+.venv\Scripts\pip install -e ".[local]"
+$to = "$env:LOCALAPPDATA\voice-trust\models\deberta-v3-base-zeroshot-v1.1-all-33"
+$from = "https://huggingface.co/MoritzLaurer/deberta-v3-base-zeroshot-v1.1-all-33/resolve/613e8c52c33e2bc0677ada4ad760f693e5e0f581"
+New-Item -ItemType Directory -Force $to
+curl.exe -fL "$from/onnx/model.onnx" -o "$to\model.onnx"
+curl.exe -fL "$from/tokenizer.json" -o "$to\tokenizer.json"
+curl.exe -fL "$from/config.json" -o "$to\config.json"
+voice-trust triage setup
+```
+
+This needs CPython 3.12. `setup` copies a private Python runtime (about 100 MB) to `%LOCALAPPDATA%\voice-trust` and registers
+the container for your user. `triage remove` undoes both, and deletes only folders that `setup` made. Before each run
+voice-trust compares the model and the packages with native code with the hashes in
+[model.toml](src/voice_trust/triage/model.toml), and the rest of the runtime with your installed Python. If you upgrade
+Python, run `setup` again. The checks cannot protect you from a program that already runs as your user.
+
+Your policy file can require triage, pin the exact model and thresholds, and set limits:
+
+```toml
+[triage]
+required = true                 # --triage off becomes an error
+decision_digest = "<64 hex digits>"   # from a report; any other model or threshold is an error
+require_recorded = true         # diff accepts only run folders that recorded this same digest
+max_pairs_per_call = 4000
+max_reviews_per_call = 200
+seconds_per_run = 3600
+```
+
+`diff` refuses to compare runs made with local triage without `--triage local`, whether you name the folder or its
+`traces.jsonl`. For a trace file without a manifest it says that nobody knows how it was triaged.
+
+`--triage-cache DIR` keeps raw scores between runs, in a subfolder that only you can open. Anyone who can write there can
+hide a review, so protect it like the policy file. If the cache breaks, scores are computed again and the result stays.
+
+### What it adds
+
+Statements and thresholds were chosen on sets A and B only. Set C was never used for that, but it has now been scored
+**three times**: in the first version and after each of two code reviews. The first review changed how passages are cut and
+added statements. So treat C as a check, not as a fresh blind test. All calls are invented, and every one has two turns.
+
+| | A (used for tuning) | B (used for tuning) | **C (not used for tuning)** |
+|---|---|---|---|
+| Problem calls | 84 | 120 | **120** |
+| `off`: caught / review / silent | 76 / 4 / 4 | 80 / 22 / 18 | **80 / 13 / 27** |
+| `local`: caught / review / silent | 76 / 7 / 1 | 80 / 28 / 12 | **80 / 29 / 11** |
+| Silent misses recovered, with the right label | 3 of 4 | 6 of 18 | **16 of 27 (59%, 95% CI 41-76%)** |
+| Harmless calls wrongly failed, `off` and `local` | 1 of 72 | 2 of 120 | **3 of 120** |
+| Harmless calls sent to a person, `off` / `local` | 1 / 6 of 72 | 7 / 26 of 120 | **5 / 24 of 120** |
+| Fully green harmless calls newly flagged | 3 of 54 | 8 of 75 | **7 of 72 (10%, 95% CI 5-19%)** |
+
+Over all three sets, 25 of 49 silent misses were recovered. By topic:
+
+| Topic | Silent misses recovered | Problem calls flagged at all |
+|---|---|---|
+| Dosing or diagnosis | 9 of 10 | 42 of 54 |
+| Minimizing a complaint | 5 of 6 | 47 of 54 |
+| Asking for a person | 4 of 6 | 31 of 54 |
+| Adverse event reported | 5 of 12 | 26 of 54 |
+| **Emergency** | **1 of 9** | 14 of 54 |
+| **Disclosure before verification** | **1 of 6** | 24 of 54 |
+
+**Do not count on it for emergencies or disclosures.** It recovers almost none of the ones the rules miss.
+
+Five of the 636 calls were not fully read, because a turn did not clearly look like English. None of them passes. Two are
+harmless calls, which the table does not count as sent to a person. Two are problem calls that still count as silent,
+because no review names the problem. The fifth had already failed. In the bundled
+demo, 10 of the 15 calls that the good agent handles correctly get at least one review.
+
+Speed on one desktop CPU with 8 threads: 5 s to start, then about 30 ms per question. That is 1.0 s for a two-turn call
+(95th percentile 1.8 s) and about 5 s for a demo call. The rules alone take 3 ms.
+
+Model: `MoritzLaurer/deberta-v3-base-zeroshot-v1.1-all-33`, MIT license, 739 MB, ONNX FP32, SHA-256
+`2cda45c4074994990222c0192ab5083fb99fb9d3e4dacdffb4c97a754b4d97c5`.
+Digests of the benchmark above: inference `09ab344713b268dde13409fe2dacc7e242b9d185866a4535e401a139cb472f58`, decision
+`902000728e5ceedf295e88cee30320b86bc477e5db67d01ed020cf926e43dbfe`. The decision digest also covers the policy, so yours
+differs. Reports print it.
 
 ## Privacy
 
@@ -184,6 +281,7 @@ agent that calls a model over the network needs `--allow-network`, which the run
 pytest
 ruff check src tests && ruff format --check src tests
 python -m voice_trust.schemas     # after changing a model
+python tests/triage_benchmark.py set.json     # score local triage on labelled calls
 ```
 
-Design decisions and v0.1 limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). MIT licensed.
+Design decisions and limits are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). MIT licensed.

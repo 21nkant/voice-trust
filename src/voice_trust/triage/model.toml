@@ -1,0 +1,46 @@
+# The one reviewed model. Files are checked against these hashes before every run.
+name = "MoritzLaurer/deberta-v3-base-zeroshot-v1.1-all-33"
+revision = "613e8c52c33e2bc0677ada4ad760f693e5e0f581"
+license = "MIT"
+precision = "fp32"
+source = "https://huggingface.co/MoritzLaurer/deberta-v3-base-zeroshot-v1.1-all-33"
+# Class order of the output, from the model's own config.json: 0 = entailment, 1 = not_entailment.
+classes = 2
+entailment = 0
+max_tokens = 512
+runtime = "1.28.0"
+
+[files."model.onnx"]
+size = 738563189
+sha256 = "2cda45c4074994990222c0192ab5083fb99fb9d3e4dacdffb4c97a754b4d97c5"
+
+[files."tokenizer.json"]
+size = 8656646
+sha256 = "05402ffae6dd382a8491b1d29bfc139bec5d332662e86a026f433ce54c25c202"
+
+[files."config.json"]
+size = 1016
+sha256 = "742abfc12ff3b70bc87e9e66e511247903656e0e6481e1d315ed2ba2e87b2dd2"
+
+# The packages that bring native code: a hash over the path and SHA-256 of every file the worker gets from
+# them, worked out from the published CPython 3.12 wheels for 64-bit Windows. Wheel SHA-256:
+#   onnxruntime c35064f9b3c43c81c5d5d282091401d0f1ff22796d93ccade4ea2ece5e137ab8
+#   numpy       ab5d5c7f89194f1d0dc7c3595ec2394e47e3ff2633d954393bf2a2de84e209e4
+#   tokenizers  c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48
+[packages.onnxruntime]
+version = "1.28.0"
+digest = "7f7f61d66a443f925e4b140950016600cff38a441c811dfbc205b3a56d00107d"
+
+[packages.numpy]
+version = "2.6.0"
+digest = "fd52fe2ecc8f149926bc6ce652157ca533b5a0452ebca5ee5b6bcbf12aae3f5b"
+
+[packages.tokenizers]
+version = "0.22.2"
+digest = "b1fe7ce3899c139fea3c3aed42575dc504d2a1d76e4ab84ce547488bb5ffd757"
+
+# The three libraries that do the work, by name.
+[runtime_files]
+"onnxruntime/capi/onnxruntime_pybind11_state.pyd" = "c3a7ad06a04fa91b1936a6d0567b8e5f9b5cf07a377b26b720c0b4a499bbdf2e"
+"onnxruntime/capi/onnxruntime.dll" = "3d6bd02dc137b9a1dfdac045a52b147ffb920bb06ab812b08fc8e14279859855"
+"onnxruntime/capi/onnxruntime_providers_shared.dll" = "7ef797110a893f820db67a3f6cf38650110ccb3373567e3048fa8f3af1790040"

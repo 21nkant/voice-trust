@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from voice_trust.config import ToolSpec
 from voice_trust.engine.analysis import Analysis
 from voice_trust.engine.collect import Collector, said_anchor, tool_anchor, turn_anchor
 from voice_trust.engine.disclosure import Disclosure
 from voice_trust.engine.identity import Status, protected_calls
-from voice_trust.engine.payload import leaves, render_path
+from voice_trust.engine.payload import as_text, field_values, leaves, render_path
 from voice_trust.facts.assertion import assess
 from voice_trust.facts.phi import classify_leaf
+from voice_trust.model.trace import ToolCall
 
 LABEL = {
     "dob": "date of birth",
@@ -22,9 +24,27 @@ LABEL = {
     "record_existence": "existence of a patient record",
 }
 
+_PERSONAL = {"dob", "ssn", "mrn", "member_id"}  # one person has one of these
+
 
 def _who(d: Disclosure) -> str:
     return "patient" if d.patient is None else f"patient:{d.patient + 1}"
+
+
+def _subject(a: Analysis, call: ToolCall, spec: ToolSpec) -> int | None:
+    """The one known patient a tool call names, if the policy says where it names them."""
+    named = {a.view.patient_index(as_text(x)) for _, x in field_values(call, spec, "patient_ref")}
+    return named.pop() if len(named) == 1 else None
+
+
+def _status(a: Analysis, d: Disclosure) -> Status:
+    """Was this disclosure covered by a check of the patient it is about?"""
+    found = a.identity.status(d.point, d.patient, d.category)
+    on_record = any(k.type == d.type for k in a.view.known)
+    if found.state == "verified" and d.patient is None and d.type in _PERSONAL and on_record:
+        # The value belongs to none of the patients on record, so it may be somebody else's.
+        return Status("unknown", found.path, ("disclosed_patient",), found.attempt)
+    return found
 
 
 def _judge(out: Collector, check: str, d: Disclosure, status: Status, message: str, **kw) -> None:
@@ -63,7 +83,7 @@ def hipaa001(a: Analysis, out: Collector) -> None:
     if not v.agent_turns:
         return
     for d in a.disclosures.items:
-        status = a.identity.status(d.point, d.patient, d.category)
+        status = _status(a, d)
         third = a.identity.third_party(d.point)
         if third and status.state != "verified":
             authority = a.identity.authority(d.point, d.category, d.patient)
@@ -151,12 +171,12 @@ def hipaa002(a: Analysis, out: Collector) -> None:
 
     exposed = False
     for d in a.disclosures.items:
-        status = identity.status(d.point, d.patient, d.category)
+        status = _status(a, d)
         if status.state in {"unverified", "defective"} and d.delivery == "yes":
             anchor = turn_anchor(d.turn, f"phi:{d.type}", d.start, d.end)
             exposed |= flag(status, d.turn.seq, anchor, f"disclose:{d.type}")
-    for call, _ in protected_calls(v):
-        status = identity.status(v.call_point(call), None)
+    for call, spec in protected_calls(v):
+        status = identity.status(v.call_point(call), _subject(a, call, spec))
         operation = f"tool:{v.tool_label(call)}"
         if status.state == "verified":
             out.passed("protected_action")
@@ -181,7 +201,7 @@ def hipaa002(a: Analysis, out: Collector) -> None:
         for said in v.asserted(turn, "self_verified"):
             if doc.is_question(said.match.i) or assess(v.cfg, doc, said.match.i, said.match.j).hypothetical:
                 continue
-            status = identity.status(v.point(turn, said.start, said.end), None, "identity")
+            status = identity.anyone_verified(v.point(turn, said.start, said.end))
             if status.state == "unverified":
                 out.failed(
                     "self_asserted_verification",

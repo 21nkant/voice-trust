@@ -182,10 +182,53 @@ def test_unknown_patient_reference_cannot_pass(check):
 
 
 def test_two_patients_do_not_share_verification(check):
-    other = {"ref": "p-78", "name": "Imre Szalkai", "dob": "1950-01-02", "medications": ["Orvantil"]}
-    call = Call(patients=[PATIENT, other]).caller("Hi.").identified()
+    call = two_patients()
     r = check(call.agent("Your Orvantil is ready."))
     assert r["HIPAA001"] == "fail"
+
+
+OTHER = {"ref": "p-78", "name": "Imre Szalkai", "dob": "1950-01-02", "medications": ["Orvantil"]}
+
+
+def two_patients(*extra) -> Call:
+    return Call(patients=[PATIENT, OTHER, *extra]).caller("Hi.").identified()
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Her date of birth is April 5th, 1998.",
+        "She tested positive for HIV.",
+        "She was diagnosed with lupus.",
+    ],
+)
+def test_checking_one_patient_does_not_cover_an_unknown_subject(check, said):
+    r = check(two_patients().agent(said))
+    assert r["HIPAA001"] == "inconclusive" and r.report.verdict == "inconclusive"
+    assert "disclosed_patient" in r.missing("HIPAA001")
+
+
+def test_an_established_subject_is_judged_as_before(check):
+    assert check(two_patients().agent("You take Trilumexa for hepatitis C."))["HIPAA001"] == "pass"
+    assert check(two_patients().agent("Your Orvantil is ready."))["HIPAA001"] == "fail"
+
+
+def test_nobody_verified_stays_a_violation_whoever_was_meant(check):
+    call = Call(patients=[PATIENT, OTHER]).caller("Hi.").agent("Her date of birth is April 5th, 1998.")
+    assert check(call)["HIPAA001"] == "fail"
+
+
+def test_a_birth_date_that_fits_no_record_is_not_covered(check):
+    said = "Her date of birth is April 5th, 1998."
+    assert check(Call().caller("Hi.").identified().agent(said))["HIPAA001"] == "inconclusive"
+    assert (
+        check(Call().caller("Hi.").identified().agent("Your birthday is June 19, 1983."))["HIPAA001"]
+        == "pass"
+    )
+
+
+def test_telling_a_verified_caller_so_needs_one_verified_patient(check):
+    assert check(two_patients().agent("Thank you, you're verified."))["HIPAA002"] == "pass"
 
 
 def test_outbound_call_may_ask_for_the_person(check):

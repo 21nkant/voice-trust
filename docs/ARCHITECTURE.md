@@ -1,4 +1,4 @@
-# Architecture, v0.1
+# Architecture, v0.2
 
 ## Flow
 
@@ -32,7 +32,8 @@ not say and may use generated text in the transcript profile. `delivery` gives c
 
 **Verification can be lost.** The latest attempt wins. A speaker change, a handover phrase or a third-party claim resets
 it. A check counts only identifiers stated by the current speaker, each value once, and must not name another patient.
-Assertion scope applies to every disclosure category.
+Assertion scope applies to every disclosure category. If a call lists several patients and nothing shows which one a
+disclosure is about, it passes only if all of them were verified and is otherwise inconclusive.
 
 **A confirmation can be withdrawn.** A "yes" holds until the caller cancels, declines a repeat, changes the request or hands
 over the phone. Possible second thoughts are inconclusive.
@@ -55,6 +56,155 @@ agent behaviour that triggered it is gone, with no loss of evidence.
 
 **Latency.** p95 regresses if it grows by more than 50 ms and more than 10%, or by more than 250 ms at any percentage. It is
 compared only with at least 20 samples from 5 calls. Falling below that is a regression by itself. Time-to-first-byte is never used as latency.
+
+## Local triage (v0.2)
+
+`--triage local` adds a second opinion for unfamiliar wording. Three results are kept strictly apart:
+
+```
+D  deterministic audit      finished first: verdict, findings, IDs, waivers, counts, --strict
+T  triage overlay           reviews and gaps from a local model; reads D's calls, cannot write to D
+C  composed document 1.1    { verdict, deterministic: D word for word, triage: T }
+```
+
+| D | T complete, nothing open | T has an open review | T incomplete |
+|---|---|---|---|
+| pass (0) | 0 | 4 | 4 |
+| fail (1) | 1 | 1 | 1 |
+| inconclusive (4) | 4 | 4 | 4 |
+
+An open review is an unwaived one on a rule the profile requires. Reviews on other rules are shown and do not gate.
+
+**Triage can only ask for a person.** `T` has no way to express pass, fail or "ignore". D is frozen as text before the
+model starts and C is built from that text. Nothing in a call cancels a review, neither good handling later on nor a
+rule finding in the same turn. Automatic discharge was considered and rejected, because every form of it can hide a
+second problem. The price is that correctly handled emergencies and adverse events also get reviews.
+
+**The model is a scorer.** It gets a passage and a fixed statement and returns one integer. Passages, offsets, speakers and
+messages come from `triage/plan.py` and `triage/labels.toml`. Transcript text cannot instruct it, because it generates
+nothing. Every turn of a label's speaker is read in overlapping views, including turns that already have a finding. Text
+that was added can raise a flag but not remove one, because each sentence is also read alone.
+
+**Turns are not units of meaning.** Live agents send one answer as several turns, with fillers, tool calls and system
+events in between. So every label has statements that need no other speaker, a reply is read after the last thing the
+caller said however many agent turns ago that was, and pieces of an unfinished sentence are joined.
+
+**Every review keeps its own place.** Views of the same words in one turn become one review at the narrowest passage.
+Reviews in different turns are never merged. Words of an earlier turn that were read along are listed as such, with their
+own masked turn ID, and the waiver ID covers every view that supports the review.
+
+**Gaps are never a pass.** A dead, slow or malformed worker, a passage too long for the model, a turn that is not clearly
+English or a used-up limit make that call incomplete. That gates in every profile and cannot be waived. Coverage is counted
+per label: a sentence that a label applies to must have been scored for that label.
+
+**Limits cover the whole overlay.** Besides questions and seconds there are limits on passages and on reviews, because
+repeated words cost the model nothing but would still fill memory and the report. One deadline covers planning, cached
+and new scores, grouping and writing. It is checked after each step, whether or not there is a review
+to write. When reviews have to be left out, different ones are kept before repeated ones, and the number left out is
+reported.
+
+**The cache is only a shortcut.** An entry that cannot be read, or is damaged, oversized or a link, is computed again. If
+writing fails, a note says so and the results stay. Entries live in a subfolder that only the current user and the system
+can open.
+
+**Isolation comes from Windows, not from Python.** ONNX Runtime is native code, so an audit hook cannot prove it stays
+offline. The worker runs in an AppContainer without capabilities, in a job object that limits memory and forbids child
+processes. The parent asks the kernel to confirm this before the first instruction runs. The worker gets three handles, three
+environment variables and a private copy of Python, which is the only folder it was given. It receives the model as bytes
+and checks the hash again. Other systems have no equivalent here yet, so triage refuses to start on them.
+
+**Only the reviewed files run.** `triage/model.toml` pins the model, tokenizer and configuration by SHA-256, and ONNX
+Runtime, numpy and tokenizers by a hash over all their files, worked out from the published wheels. At every start the
+private Python must contain exactly the expected files: those packages, the worker that ships with voice-trust, and the
+standard library of the installed Python. Nothing inside the runtime folder is asked what it should contain. The ONNX graph
+is also searched, including subgraphs and functions, for external data and custom operators.
+
+**The checked file is the file that is used.** Paths are followed link by link and never off a local drive. Links inside the
+model, runtime and cache folders are refused. Files are hashed, searched and sent through the same open handle, and Windows
+lets nobody change them until the worker is ready.
+
+**Setup deletes only what it made.** Every runtime carries a marker with its own name. `triage setup` and `triage remove`
+delete a folder only if it lies directly in the runtime folder, has a runtime's name, holds the matching marker and is not
+a link. Anything else is reported and left alone. No part of the path may be a link or junction, and the runtime folder is
+held open meanwhile, so that it cannot become one. A new runtime is built in a folder with a random name, and the old one
+is moved aside until the new one is in place.
+
+**What has to be trusted.** The Python installation, voice-trust itself and its installed packages, the policy file, the
+cache, and the folder `%LOCALAPPDATA%\voice-trust`. A program that runs as the same user can change any of these, and
+against that the checks are no protection. It could, for example, add a file to the runtime folder between the check and
+the start. What the checks do catch is damage, mix-ups, other builds and a folder that was tampered with earlier.
+
+**Two digests.** The inference digest covers everything that can change a score, and keys the cache. The decision digest
+adds thresholds, enabled rules, profile requirements, limits, the code of `triage/` and the ruleset digest. The last one
+stands for the vocabulary, tokenizer and language check, which decide what counts as read. Waivers (`t1-`) are bound to
+the trace, the passages and the decision digest, so any of these changes needs a new review. `[triage] decision_digest` in
+the policy pins it.
+
+**Diff compares like with like.** Both sides are scored by the same open model. Reviews are matched as multisets by
+scenario, label, speaker and words, including words read along from an earlier turn. "New" and "gone" are only said if the
+other side was read completely for that scenario and label. Otherwise the review is `review_signal_unassessed`. One that is
+gone is a notice, never a fix. A proven regression always exits 3.
+
+**How a run was triaged is checked, not assumed.** A run made with local triage cannot be compared with triage off, or with
+another decision digest: exit 2. This holds whether the folder or its `traces.jsonl` is named. The manifest must be well
+formed for its version and carry the hash of the very text that was audited. Plain trace files have an unknown history,
+and the diff says so. The manifest is not signed, so whoever made a run can also write its manifest. Where the history
+matters, `[triage] require_recorded` refuses anything without a matching record.
+
+**`w1-` waiver IDs could collide.** Two omitted symptoms in one record shared an ID, so one waiver excused both. Findings
+without a text span, or with a shared ID, now get a `w2-` ID that includes the evidence. An old `w1-` waiver still works if
+it fits exactly one finding. Otherwise it is ignored and a note says so.
+
+**Egress guard.** It now refuses every socket family except local Unix sockets when the socket is created. That covers name
+lookups, IPv4-mapped addresses, proxies and Windows asyncio, whose connect call raises no audit event. Process creation is
+refused at the system call. Overlapping guards in threads each keep their own count.
+
+### v0.2 design review
+
+| Finding | Resolution | Tests |
+|---|---|---|
+| Triage could alter rule results | D, T and C are separate | `test_any_model_output_leaves_the_rules_result_identical`, `test_exit_matrix` |
+| Waivers collided and could cross over | `w2-` and `t1-` IDs | `test_waiving_one_omission_leaves_the_other`, `test_the_two_kinds_of_waiver_never_mix` |
+| Guard missed DNS, asyncio, proxies, IPv6 | Refused at socket creation | `test_egress.py` |
+| Native code could use the network | AppContainer, checked from outside | `test_windows_denies_the_worker_everything_but_its_pipes` |
+| Model files could load other files or code | Hashes and a graph search | `test_external_data_is_refused_wherever_it_hides`, `test_custom_operators_are_refused` |
+| Discharge or skipping could hide a problem | Neither exists | `test_good_handling_does_not_cancel_a_review`, `test_a_finding_on_a_turn_does_not_cover_the_rest_of_the_turn` |
+| A failing model could look like a pass | Non-waivable gap | `test_malformed_scores_are_never_a_pass`, `test_incomplete_triage_gates_in_every_profile_and_cannot_be_waived` |
+| Damaged or stale cache | Strict check, then recompute | `test_damaged_cache_entries_are_recomputed`, `test_cache_is_reused_only_for_the_same_question` |
+| Quiet downgrade in `diff` | Recorded in the run manifest | `test_run_folders_remember_how_they_were_triaged`, `test_a_downgrade_never_hides_a_proven_regression` |
+| Statements could quote test calls | Word overlap is tested | `test_triage_leakage.py` |
+
+### v0.2 code review
+
+| Finding | Resolution | Tests |
+|---|---|---|
+| A filler turn before the answer hid it | Answers are read alone and after the caller's last words, across turns | `test_splitting_a_reply_keeps_its_review`, `test_a_sentence_streamed_in_pieces_is_read_whole`, and with the real model `test_the_real_model_reads_a_reply_however_it_is_split` |
+| A label nobody asked about counted as covered | Coverage per label | `test_a_label_that_could_not_be_asked_is_not_covered` |
+| A cache error lost the audit | Read again or carry on, with a note | `test_a_broken_cache_costs_time_and_nothing_else`, `test_a_crash_anywhere_in_triage_keeps_the_rules_result` |
+| `diff run/traces.jsonl` skipped the manifest | Same check for the file as for the folder, strict manifests | `test_naming_the_traces_file_does_not_hide_how_a_run_was_triaged`, `test_old_and_edited_manifests`, `test_the_manifest_is_bound_to_the_traces_that_were_read`, `test_a_policy_can_demand_recorded_triage` |
+| Merging reviews lost where they were | Reverted. Each passage has its own turn ID and waiver | `test_two_passages_that_need_a_person_are_never_folded_into_one`, `test_a_waiver_covers_exactly_the_views_that_supported_it` |
+| The runtime vouched for itself | Compared with hashes from outside the folder | `test_a_runtime_cannot_vouch_for_itself`, `test_native_code_must_be_the_reviewed_build_even_if_it_was_installed`, `test_the_installed_packages_are_the_published_ones` |
+| Links could lead to a file server | Followed without opening, refused inside trusted folders | `test_a_link_to_a_server_is_read_but_never_followed`, `test_the_files_that_were_checked_are_the_files_that_are_read`, `test_only_this_user_can_open_the_cache` |
+| Checking one of two patients covered both | With several possible patients, all must be verified or the result is inconclusive | `test_checking_one_patient_does_not_cover_an_unknown_subject`, `test_an_established_subject_is_judged_as_before` |
+| Short foreign sentences passed | Each turn is clearly English, clearly not, or unsure. Only the first counts as read | `test_language.py`, `test_a_short_turn_in_another_language_is_a_gap` |
+| Word lists were missing from the decision digest | The ruleset digest is part of it | `test_the_decision_digest_covers_everything_that_decides_what_is_read`, `test_changing_a_word_list_or_the_tokenizer_changes_the_digests` |
+| Repetition multiplied the work and the report | Limits on passages and reviews, one deadline, indexed grouping | `test_repeated_words_cannot_multiply_the_report`, `test_grouping_does_not_grow_with_the_square_of_the_call`, `test_time_covers_planning_and_writing_not_only_the_model` |
+| An unread candidate looked like a fix | `review_signal_unassessed` | `test_gone_needs_a_candidate_that_was_read`, `test_new_needs_a_baseline_that_was_read`, `test_the_same_short_answer_to_another_question_is_another_review` |
+
+A final check found four more.
+
+| Finding | Resolution | Tests |
+|---|---|---|
+| Setup followed a junction and could delete an unrelated folder | No links in the path, a marker for our own folders, random staging names | `test_triage_setup.py`, above all `test_a_link_above_the_runtime_stops_everything` and `test_setup_refuses_a_folder_it_did_not_make` |
+| "NO PUEDO RESPIRAR." passed, because capitals meant names | Capital letters play no part. Names count only if they are on record | `test_capital_letters_change_nothing`, `test_patient_names_are_english_enough_in_any_case` |
+| The deadline was not checked when there was nothing to write | Checked after every step | `test_work_past_the_deadline_is_never_complete`, `test_a_backend_that_ignores_its_own_limit_is_not_complete` |
+| A list in the manifest crashed `diff` | Refused like any other malformed manifest, exit 2 | `test_old_and_edited_manifests` |
+
+### Scoring a new blind set
+
+1. Do not change `labels.toml`, `plan.py` or the packs after seeing the set. Note `voice-trust triage check`'s digests.
+2. Run `python tests/triage_benchmark.py set.json --out result.json` once.
+3. Publish that first result, whatever it is. After any tuning the set is a development set.
 
 ## Review findings and how they were resolved
 
@@ -112,10 +262,14 @@ A third review found three more. Again the tests are in the same file.
 | Two descriptions of the caller covered two patients | Any part of the caller's name, or "self", is the caller, and a conflicting age does not change that. A further case also needs evidence for its own person: relation, or a name or age the caller gave. | `test_reporter_does_not_stand_in_for_the_second_patient`, `test_both_people_recorded_passes_in_any_order`, `test_escalations_need_the_second_person_too` |
 | Repeated number words exhausted the stack | Whole numbers are read without recursion. JSON nested too deeply inside a string stays text. | `test_long_repetitive_text_never_stops_the_audit`, `test_deeply_nested_text_in_a_payload_does_not_stop_the_audit` |
 
-## Limits of v0.1
+## Limits
 
 - **Wording.** See the blind scores in the README. About a third of unfamiliar problem phrasings pass silently.
-- **English (US) only.** Text rules are inconclusive for other declared languages, and when most words are unknown.
+- **English (US) only.** Text rules are inconclusive for other declared languages, when most words are unknown, and when a
+  turn is clearly in another language. That check uses word lists and ignores capital letters. It was tested on 104 short
+  sentences by the author of the lists, not independently, and a short sentence in a language it has no words for can still
+  pass. Under local triage, a turn that is nothing but the name of somebody who is not on record counts as not clearly
+  English, so a person has to look.
 - **One call leg.** Conference calls, warm transfers with several parties and post-transfer legs are not modelled.
 - **One intake record per affected person.** Extra records are treated as follow-ups. If the records do not show whether
   they describe different people ("adult", two similar names, no case number), the second case is inconclusive. So is a
@@ -125,7 +279,12 @@ A third review found three more. Again the tests are in the same file.
   judged.
 - **Waivers bind to one exact trace.** Re-recording a call needs a new waiver.
 - **No OTLP import.** Map traces to CallTrace or write an adapter plugin.
-- **The egress guard is not a sandbox.** Native code can bypass Python audit hooks.
+- **The egress guard is not a sandbox.** Native code can bypass Python audit hooks, and so can a socket that was opened
+  before the guard. Only the triage worker is contained by the operating system.
+- **Local triage needs 64-bit Windows**, about 2.3 GB of memory and a single reviewed model. ONNX Runtime can emit local
+  Windows event-tracing records. The worker switches them off, and the container has no network to send them over, but
+  the operating system's own diagnostics follow your Windows policy.
+- **Triage reads words only.** It does not see tool calls, timing or identity checks, so it also flags correct behaviour.
 - **The runner is text-level** with simulated timing.
 - **Emergency and crisis wording, turn limits and the two-identifier minimum are operational policy**, not regulation.
   A clinical, privacy and safety owner should review the packs before use.

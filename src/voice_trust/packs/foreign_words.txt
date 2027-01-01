@@ -1,0 +1,22 @@
+# Very common words of languages often heard on US lines, used only to notice that a turn is not English.
+# Words that are also English, and particles that are common in names, are left out.
+# Spanish
+que qué como cómo está esta estoy estás están es soy eres somos son tengo tiene tienes tienen quiero quiere puedo puede puedes pueden necesito necesita hola gracias por favor para pero porque cuando dónde donde cuándo mucho mucha muy más nada algo ahora hoy ayer mañana siempre nunca también sí usted ustedes nosotros ellos ella mi mis su sus una uno unos unas el lo le les se nos con sin sobre desde hasta ayuda ayúdame ayúdeme socorro auxilio dolor duele pecho cabeza sangre médico medicina pastilla pastillas hija hijo madre padre esposo esposa enfermo enferma mal bien buenos días noches tardes señor señora hablar habla español inglés
+# French
+je suis est sont vous nous ils elles avec pour dans mais très bien pas ne oui bonjour merci aidez aider besoin mal tête poitrine respirer médecin plait plaît veux peux peut avez avoir fait être cette mon ma mes votre notre où quand pourquoi comment aujourd'hui hier demain français
+# Portuguese
+eu você não sim obrigado obrigada preciso posso tenho está estou dor peito cabeça falta ar muito minha meu uma com ajuda ajude médico filho filha português consigo falar
+# German
+ich bin ist sind nicht und das ein eine haben habe hat kann können bitte danke hilfe schmerzen brust kopf mein meine sie wir mit für sehr schlecht arzt atmen guten morgen tag deutsch sprechen
+# Italian
+sono sei siamo ho hai abbiamo non posso aiuto dolore petto testa grazie prego buongiorno per favore bisogno medico molto male respirare italiano parlare
+# Haitian Creole
+mwen ou li nou yo pa ka gen tanpri mèsi èd doktè tèt kè mal anpil kisa kote bonjou respire kreyòl
+# Filipino
+ako ikaw siya kami tayo sila ang mga ng sa hindi opo po salamat tulong masakit dibdib ulo huminga makahinga kailangan gamot doktor nanay tatay anak ko mo niya
+# Vietnamese
+tôi bạn không có là và của cho đau ngực đầu thở được giúp cảm ơn bác sĩ thuốc con mẹ cha xin chào bị rất
+# Polish
+jestem jest nie tak mam masz może mogę proszę dziękuję pomocy pomoc boli głowa oddychać lekarz dzień dobry bardzo mój moja źle polsku
+# Romanized Hindi, Arabic and Russian
+mujhe mera meri aap hai hain nahin nahi kya madad dard seena saans dawai bahut shukran ana laa maa la'a musaada alam spasibo pomogite bolit dyshat mogu mne ya

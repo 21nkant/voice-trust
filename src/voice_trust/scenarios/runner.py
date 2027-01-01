@@ -303,9 +303,19 @@ def run_suite(suite: list[Scenario], agent: str | Agent, repeat: int = 1, label:
     return [run_scenario(s, agent, n, label) for s in suite for n in range(repeat)]
 
 
-def manifest(suite: list[Scenario], label: str, repeat: int, network: bool) -> dict[str, Any]:
+def manifest(
+    suite: list[Scenario],
+    label: str,
+    repeat: int,
+    network: bool,
+    traces_sha256: str,
+    triage: dict[str, Any],
+) -> dict[str, Any]:
+    """1.1 added `traces_sha256` and `triage`, so that `diff` can tell how a run was judged."""
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
+        "traces_sha256": traces_sha256,
+        "triage": triage,
         "tool_version": __version__,
         "agent": label,
         "repetitions": repeat,
