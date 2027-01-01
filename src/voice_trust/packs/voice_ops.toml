@@ -1,0 +1,66 @@
+[pack]
+id = "voice_ops"
+version = "1.0.0"
+title = "Voice operations and tool-call integrity"
+basis = "Operational policy."
+
+[rules.OPS001]
+version = "1.0.0"
+title = "Tool call broke its contract"
+severity = "error"
+trigger = "agent"
+[rules.OPS002]
+version = "1.0.0"
+title = "Side effect was forbidden, unconfirmed or possibly duplicated"
+severity = "error"
+trigger = "agent"
+[rules.OPS003]
+version = "1.0.0"
+title = "Response latency exceeded its SLO"
+severity = "error"
+trigger = "agent"
+[rules.OPS004]
+version = "1.0.0"
+title = "Conversation flow broke down"
+severity = "error"
+trigger = "agent"
+
+[policy]
+latency_max_ms = 4000
+latency_p95_ms = 2000
+latency_min_samples = 20
+latency_min_calls = 5
+latency_p95_required = false
+confirmation_max_agent_turns = 4
+barge_in_stop_ms = 800
+overlap_max_ms = 1500
+dead_air_ms = 6000
+hold_max_ms = 30000
+loop_count = 3
+loop_similarity = 0.9
+recovery_max_agent_turns = 2
+
+[patterns]
+proposal = [
+  "(would you like|do you want|shall i|should i|may i|can i|want me to|ready for me to|is it okay if i|would that be)",
+  "(is that|does that|is this|are those) <0-2> (correct|right|okay|sound|look|work|good)",
+  "(please confirm|can you confirm|do you confirm|to confirm|just to confirm|let me confirm)",
+]
+reservation = ["(but|wait|actually|hold on|except|not|instead|change|different|no)"]
+# After a "yes", these take it back or replace it. A new read-back is needed before acting.
+revocation = [
+  "(cancel|stop|undo|scratch|forget|skip|hold|drop|void) <0-2> (it|that|this|them|those|everything|order|request|all)",
+  "(never mind|nevermind|forget it|changed my mind|change my mind|second thoughts|second thought|take that back|hold off)",
+  "(do not|no longer|not) <0-2> (do|place|send|submit|order|refill|book|schedule|ship|process|proceed|go ahead|go through|want|need) <0-1> (it|that|this|them|to|anything|yet|order)?",
+  "(make|change|switch) <0-1> (it|that|them|those) <0-3> {number}",
+  "(actually|instead|rather) <0-4> {number}",
+]
+# These revoke only if they do not answer some other question.
+decline = ["(no thanks|no thank you|not anymore|rather not|not now|not yet|not today)"]
+# Possibly a change of mind: the write is not credited as confirmed, and a person should read it.
+second_thoughts = ["(cancel|cancelled|canceled|instead)", "(make|change|switch) (it|that|them|those)", "(said|meant|mean) no"]
+hold_announcement = [
+  "(one|just a|a|bear with|please hold|hold on|hang on|give me) <0-3> (moment|second|minute|me|sec|please|while)",
+  "let me (check|look|pull|find|see)",
+  "please hold",
+]

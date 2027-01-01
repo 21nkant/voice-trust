@@ -1,0 +1,1072 @@
+{
+  "$defs": {
+    "Context": {
+      "additionalProperties": false,
+      "properties": {
+        "patients": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PatientReference"
+          },
+          "title": "Patients",
+          "type": "array"
+        }
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "Defect": {
+      "additionalProperties": false,
+      "description": "Observable protocol damage, kept separate so adapters never invent a matching invocation.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "orphan_result",
+            "malformed_arguments",
+            "duplicate_call_id",
+            "conflicting_result",
+            "revised_transcript",
+            "missing_transcript",
+            "incomplete_stream"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "tool_call_id": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Call Id"
+        }
+      },
+      "required": [
+        "seq",
+        "kind"
+      ],
+      "title": "Defect",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "How complete each observation channel is, as claimed by the producer.\n\nDefaults are the weakest value, so an omitted claim can never turn silence into proof of absence.",
+      "properties": {
+        "clock": {
+          "default": "unknown",
+          "enum": [
+            "single",
+            "multiple",
+            "unknown"
+          ],
+          "title": "Clock",
+          "type": "string"
+        },
+        "interruptions": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Interruptions",
+          "type": "string"
+        },
+        "lifecycle": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Lifecycle",
+          "type": "string"
+        },
+        "ordering": {
+          "default": "unknown",
+          "enum": [
+            "causal",
+            "observed",
+            "unknown"
+          ],
+          "title": "Ordering",
+          "type": "string"
+        },
+        "playback": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Playback",
+          "type": "string"
+        },
+        "post_session_tools": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Post Session Tools",
+          "type": "string"
+        },
+        "pre_session_tools": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Pre Session Tools",
+          "type": "string"
+        },
+        "speakers": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Speakers",
+          "type": "string"
+        },
+        "tool_calls": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Tool Calls",
+          "type": "string"
+        },
+        "tool_payloads": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Tool Payloads",
+          "type": "string"
+        },
+        "tool_timing": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Tool Timing",
+          "type": "string"
+        },
+        "turn_timing": {
+          "default": "none",
+          "enum": [
+            "full",
+            "partial",
+            "none"
+          ],
+          "title": "Turn Timing",
+          "type": "string"
+        }
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Interruption": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_stopped_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Stopped Ms"
+        },
+        "at_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At Ms"
+        },
+        "by_turn_id": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "By Turn Id"
+        }
+      },
+      "title": "Interruption",
+      "type": "object"
+    },
+    "Lifecycle": {
+      "additionalProperties": false,
+      "properties": {
+        "at_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "At Ms"
+        },
+        "ended_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "caller",
+                "agent",
+                "system",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended By"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "speaker_id": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker Id"
+        },
+        "type": {
+          "enum": [
+            "speaker_changed",
+            "participant_joined",
+            "participant_left",
+            "hold_started",
+            "hold_ended",
+            "transfer_requested",
+            "transfer_accepted",
+            "transfer_connected",
+            "transfer_failed",
+            "transfer_abandoned",
+            "call_ended"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "type"
+      ],
+      "title": "Lifecycle",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "adapter": {
+          "default": "native",
+          "maxLength": 512,
+          "title": "Adapter",
+          "type": "string"
+        },
+        "adapter_version": {
+          "default": "1.0",
+          "maxLength": 512,
+          "title": "Adapter Version",
+          "type": "string"
+        },
+        "agent_version": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Version"
+        },
+        "data_class": {
+          "default": "unknown",
+          "description": "Informational only. It never relaxes masking.",
+          "enum": [
+            "synthetic",
+            "real",
+            "unknown"
+          ],
+          "title": "Data Class",
+          "type": "string"
+        },
+        "direction": {
+          "default": "unknown",
+          "enum": [
+            "inbound",
+            "outbound",
+            "unknown"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration Ms"
+        },
+        "locale": {
+          "default": "en-US",
+          "maxLength": 512,
+          "title": "Locale",
+          "type": "string"
+        },
+        "source": {
+          "default": "native",
+          "maxLength": 512,
+          "title": "Source",
+          "type": "string"
+        },
+        "timing_mode": {
+          "default": "unknown",
+          "enum": [
+            "measured",
+            "simulated",
+            "unknown"
+          ],
+          "title": "Timing Mode",
+          "type": "string"
+        }
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
+    "ObservedToolSpec": {
+      "additionalProperties": false,
+      "description": "What the trace claims about a tool. Compared with trusted config; never trusted.",
+      "properties": {
+        "capabilities": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 512,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capabilities"
+        },
+        "name": {
+          "maxLength": 512,
+          "title": "Name",
+          "type": "string"
+        },
+        "side_effect": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "read",
+                "write",
+                "irreversible"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Side Effect"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ObservedToolSpec",
+      "type": "object"
+    },
+    "PatientReference": {
+      "additionalProperties": false,
+      "description": "Reference data used to *detect* PHI. It never verifies anyone.",
+      "properties": {
+        "claim_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "title": "Claim Ids",
+          "type": "array"
+        },
+        "conditions": {
+          "default": [],
+          "items": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "dob": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dob"
+        },
+        "medications": {
+          "default": [],
+          "items": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "title": "Medications",
+          "type": "array"
+        },
+        "member_id": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Member Id"
+        },
+        "mrn": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mrn"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "phone": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Phone"
+        },
+        "ref": {
+          "maxLength": 512,
+          "title": "Ref",
+          "type": "string"
+        },
+        "rx_numbers": {
+          "default": [],
+          "items": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "title": "Rx Numbers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ref"
+      ],
+      "title": "PatientReference",
+      "type": "object"
+    },
+    "Playback": {
+      "additionalProperties": false,
+      "description": "What reached the caller's ear, as opposed to what the agent generated.\n\n`partial` with `delivered_text=None` means \"interrupted, prefix unknown\". That is different from\n`delivered_text=\"\"`, which means \"nothing was heard\".",
+      "properties": {
+        "delivered_text": {
+          "anyOf": [
+            {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delivered Text"
+        },
+        "status": {
+          "default": "unknown",
+          "enum": [
+            "complete",
+            "partial",
+            "none",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "title": "Playback",
+      "type": "object"
+    },
+    "ToolCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None when unobserved or malformed.",
+          "title": "Arguments"
+        },
+        "call_seq": {
+          "minimum": 0,
+          "title": "Call Seq",
+          "type": "integer"
+        },
+        "end_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "id": {
+          "maxLength": 512,
+          "title": "Id",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Idempotency Key"
+        },
+        "name": {
+          "maxLength": 512,
+          "title": "Name",
+          "type": "string"
+        },
+        "phase": {
+          "default": "in_session",
+          "enum": [
+            "pre_session",
+            "in_session",
+            "post_session"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "response": {
+          "default": null,
+          "title": "Response"
+        },
+        "response_observed": {
+          "default": true,
+          "title": "Response Observed",
+          "type": "boolean"
+        },
+        "result_seq": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result Seq"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "status": {
+          "default": "unknown",
+          "enum": [
+            "ok",
+            "error",
+            "timeout",
+            "pending",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "call_seq"
+      ],
+      "title": "ToolCall",
+      "type": "object"
+    },
+    "Turn": {
+      "additionalProperties": false,
+      "properties": {
+        "end_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Ms"
+        },
+        "id": {
+          "maxLength": 512,
+          "title": "Id",
+          "type": "string"
+        },
+        "interruption": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Interruption"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End of caller speech to start of agent audio, if the source measured it.",
+          "title": "Latency Ms"
+        },
+        "playback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Playback"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "revisions": {
+          "default": [],
+          "description": "Earlier transcripts of this turn that the source later replaced.",
+          "items": {
+            "maxLength": 20000,
+            "type": "string"
+          },
+          "title": "Revisions",
+          "type": "array"
+        },
+        "role": {
+          "enum": [
+            "agent",
+            "caller",
+            "human_agent",
+            "system"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "seq": {
+          "minimum": 0,
+          "title": "Seq",
+          "type": "integer"
+        },
+        "speaker_id": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker Id"
+        },
+        "start_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Ms"
+        },
+        "text": {
+          "maxLength": 20000,
+          "title": "Text",
+          "type": "string"
+        },
+        "ttfb_ms": {
+          "anyOf": [
+            {
+              "maximum": 604800000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Synthesis time-to-first-byte. Never used as latency.",
+          "title": "Ttfb Ms"
+        },
+        "words": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Word"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Words"
+        }
+      },
+      "required": [
+        "id",
+        "seq",
+        "role",
+        "text"
+      ],
+      "title": "Turn",
+      "type": "object"
+    },
+    "Word": {
+      "additionalProperties": false,
+      "properties": {
+        "end_ms": {
+          "maximum": 604800000,
+          "minimum": 0,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "start_ms": {
+          "maximum": 604800000,
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "text": {
+          "maxLength": 512,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "start_ms",
+        "end_ms"
+      ],
+      "title": "Word",
+      "type": "object"
+    }
+  },
+  "$id": "urn:voice-trust:call-trace-1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "call_id": {
+      "maxLength": 512,
+      "minLength": 1,
+      "title": "Call Id",
+      "type": "string"
+    },
+    "context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Context"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "defects": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Defect"
+      },
+      "title": "Defects",
+      "type": "array"
+    },
+    "evidence": {
+      "$ref": "#/$defs/Evidence",
+      "default": {
+        "clock": "unknown",
+        "interruptions": "none",
+        "lifecycle": "none",
+        "ordering": "unknown",
+        "playback": "none",
+        "post_session_tools": "none",
+        "pre_session_tools": "none",
+        "speakers": "none",
+        "tool_calls": "none",
+        "tool_payloads": "none",
+        "tool_timing": "none",
+        "turn_timing": "none"
+      }
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "description": "Ignored by every rule.",
+      "title": "Extensions",
+      "type": "object"
+    },
+    "fixture_digest": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fixture Digest"
+    },
+    "lifecycle": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Lifecycle"
+      },
+      "title": "Lifecycle",
+      "type": "array"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata",
+      "default": {
+        "adapter": "native",
+        "adapter_version": "1.0",
+        "agent_version": null,
+        "data_class": "unknown",
+        "direction": "unknown",
+        "duration_ms": null,
+        "locale": "en-US",
+        "source": "native",
+        "timing_mode": "unknown"
+      }
+    },
+    "repetition": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Repetition",
+      "type": "integer"
+    },
+    "scenario_id": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Id"
+    },
+    "scenario_revision": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Revision"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_calls": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ToolCall"
+      },
+      "maxItems": 5000,
+      "title": "Tool Calls",
+      "type": "array"
+    },
+    "tools": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ObservedToolSpec"
+      },
+      "title": "Tools",
+      "type": "array"
+    },
+    "turns": {
+      "items": {
+        "$ref": "#/$defs/Turn"
+      },
+      "maxItems": 5000,
+      "title": "Turns",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "call_id",
+    "turns"
+  ],
+  "title": "CallTrace",
+  "type": "object"
+}

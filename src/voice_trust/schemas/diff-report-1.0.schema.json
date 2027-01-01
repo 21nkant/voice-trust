@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "Change": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Check"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "finding_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finding Id"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "repetition": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Repetition"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rule Id"
+        },
+        "scenario_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scenario Id"
+        }
+      },
+      "required": [
+        "kind",
+        "scenario_id",
+        "repetition",
+        "rule_id",
+        "check",
+        "detail"
+      ],
+      "title": "Change",
+      "type": "object"
+    }
+  },
+  "$id": "urn:voice-trust:diff-report-1.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "baseline": {
+      "additionalProperties": true,
+      "title": "Baseline",
+      "type": "object"
+    },
+    "candidate": {
+      "additionalProperties": true,
+      "title": "Candidate",
+      "type": "object"
+    },
+    "improvements": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "title": "Improvements",
+      "type": "array"
+    },
+    "inconclusive_required": {
+      "title": "Inconclusive Required",
+      "type": "integer"
+    },
+    "latency": {
+      "additionalProperties": true,
+      "title": "Latency",
+      "type": "object"
+    },
+    "notices": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "title": "Notices",
+      "type": "array"
+    },
+    "profile": {
+      "title": "Profile",
+      "type": "string"
+    },
+    "regressions": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "title": "Regressions",
+      "type": "array"
+    },
+    "ruleset_digest": {
+      "title": "Ruleset Digest",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool_version": {
+      "title": "Tool Version",
+      "type": "string"
+    },
+    "unchanged_failures": {
+      "items": {
+        "$ref": "#/$defs/Change"
+      },
+      "title": "Unchanged Failures",
+      "type": "array"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "regression",
+        "inconclusive"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "tool_version",
+    "profile",
+    "ruleset_digest",
+    "baseline",
+    "candidate",
+    "regressions",
+    "improvements",
+    "unchanged_failures",
+    "notices",
+    "latency",
+    "inconclusive_required",
+    "verdict"
+  ],
+  "title": "DiffReport",
+  "type": "object"
+}

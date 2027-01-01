@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "voice-trust"
+version = "0.1.0"
+description = "Deterministic, offline compliance and regression CI gate for healthcare and pharma voice agents."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["voice-ai", "healthcare", "compliance", "pharmacovigilance", "hipaa", "ci"]
+dependencies = ["pydantic>=2.7,<3", "jsonschema>=4.21,<5"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+voice-trust = "voice_trust.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/voice_trust"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "RUF012", "SIM108", "SIM102", "E501"]

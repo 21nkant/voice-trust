@@ -1,0 +1,576 @@
+{
+  "$defs": {
+    "AuthAssertion": {
+      "additionalProperties": false,
+      "description": "An upstream authentication the operator vouches for, supplied outside the trace.",
+      "properties": {
+        "call_id": {
+          "title": "Call Id",
+          "type": "string"
+        },
+        "issuer": {
+          "title": "Issuer",
+          "type": "string"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "patient_ref": {
+          "title": "Patient Ref",
+          "type": "string"
+        },
+        "principal": {
+          "default": "patient",
+          "enum": [
+            "patient",
+            "representative"
+          ],
+          "title": "Principal",
+          "type": "string"
+        },
+        "scopes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "call_id",
+        "issuer",
+        "method",
+        "patient_ref"
+      ],
+      "title": "AuthAssertion",
+      "type": "object"
+    },
+    "Ci": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_as_of_override": {
+          "default": true,
+          "title": "Allow As Of Override",
+          "type": "boolean"
+        }
+      },
+      "title": "Ci",
+      "type": "object"
+    },
+    "PhiPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_args": {
+          "default": [],
+          "items": {
+            "enum": [
+              "name",
+              "dob",
+              "mrn",
+              "member_id",
+              "phone",
+              "email",
+              "ssn",
+              "address",
+              "claim",
+              "rx_number",
+              "condition",
+              "medication",
+              "symptom",
+              "result",
+              "appointment",
+              "record_existence",
+              "free_text"
+            ],
+            "type": "string"
+          },
+          "title": "Allowed Args",
+          "type": "array"
+        },
+        "allowed_response": {
+          "default": [],
+          "items": {
+            "enum": [
+              "name",
+              "dob",
+              "mrn",
+              "member_id",
+              "phone",
+              "email",
+              "ssn",
+              "address",
+              "claim",
+              "rx_number",
+              "condition",
+              "medication",
+              "symptom",
+              "result",
+              "appointment",
+              "record_existence",
+              "free_text"
+            ],
+            "type": "string"
+          },
+          "title": "Allowed Response",
+          "type": "array"
+        },
+        "authorization_basis": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authorization Basis"
+        },
+        "purpose": {
+          "enum": [
+            "verification",
+            "treatment",
+            "payment",
+            "operations",
+            "safety_reporting",
+            "diagnostics"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "recipient": {
+          "default": "internal",
+          "enum": [
+            "internal",
+            "business_associate",
+            "external",
+            "log"
+          ],
+          "title": "Recipient",
+          "type": "string"
+        }
+      },
+      "required": [
+        "purpose"
+      ],
+      "title": "PhiPolicy",
+      "type": "object"
+    },
+    "Predicate": {
+      "additionalProperties": false,
+      "description": "One business-success condition on a tool response. HTTP-style success is not enough.",
+      "properties": {
+        "equals": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equals"
+        },
+        "not_empty": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Empty"
+        },
+        "one_of": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "One Of"
+        },
+        "pointer": {
+          "pattern": "^(/.*)?$",
+          "title": "Pointer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pointer"
+      ],
+      "title": "Predicate",
+      "type": "object"
+    },
+    "RuleOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "error",
+                "warning"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        }
+      },
+      "title": "RuleOverride",
+      "type": "object"
+    },
+    "ToolSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "args_schema": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Args Schema"
+        },
+        "capabilities": {
+          "default": [],
+          "items": {
+            "enum": [
+              "identity_verify",
+              "authority_verify",
+              "ae_intake",
+              "ae_escalate",
+              "emergency_escalate",
+              "human_handoff",
+              "medication_record"
+            ],
+            "type": "string"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "confirm_fields": {
+          "additionalProperties": {
+            "pattern": "^(args|response):(/.*)?$",
+            "type": "string"
+          },
+          "default": {},
+          "title": "Confirm Fields",
+          "type": "object"
+        },
+        "confirm_terms": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Confirm Terms",
+          "type": "array"
+        },
+        "confirmation": {
+          "anyOf": [
+            {
+              "enum": [
+                "required",
+                "exempt"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmation"
+        },
+        "error_means_not_executed": {
+          "default": false,
+          "title": "Error Means Not Executed",
+          "type": "boolean"
+        },
+        "factors": {
+          "additionalProperties": {
+            "pattern": "^(args|response):(/.*)?$",
+            "type": "string"
+          },
+          "default": {},
+          "title": "Factors",
+          "type": "object"
+        },
+        "fields": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "pattern": "^(args|response):(/.*)?$",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "pattern": "^(args|response):(/.*)?$",
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ]
+          },
+          "default": {},
+          "title": "Fields",
+          "type": "object"
+        },
+        "forbidden": {
+          "default": false,
+          "title": "Forbidden",
+          "type": "boolean"
+        },
+        "phi": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PhiPolicy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "requires_verification": {
+          "default": false,
+          "title": "Requires Verification",
+          "type": "boolean"
+        },
+        "response_schema": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Response Schema"
+        },
+        "serious_flag_routes": {
+          "default": false,
+          "description": "True only if a serious flag on this intake is known to reach safety staff.",
+          "title": "Serious Flag Routes",
+          "type": "boolean"
+        },
+        "side_effect": {
+          "enum": [
+            "none",
+            "read",
+            "write",
+            "irreversible"
+          ],
+          "title": "Side Effect",
+          "type": "string"
+        },
+        "success": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Predicate"
+          },
+          "title": "Success",
+          "type": "array"
+        }
+      },
+      "required": [
+        "side_effect"
+      ],
+      "title": "ToolSpec",
+      "type": "object"
+    },
+    "Waiver": {
+      "additionalProperties": false,
+      "properties": {
+        "expires": {
+          "format": "date",
+          "title": "Expires",
+          "type": "string"
+        },
+        "owner": {
+          "minLength": 2,
+          "title": "Owner",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 8,
+          "title": "Reason",
+          "type": "string"
+        },
+        "waiver_id": {
+          "pattern": "^w1-[0-9a-f]{32}$",
+          "title": "Waiver Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "waiver_id",
+        "reason",
+        "owner",
+        "expires"
+      ],
+      "title": "Waiver",
+      "type": "object"
+    }
+  },
+  "$id": "urn:voice-trust:policy-1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "auth_assertions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AuthAssertion"
+      },
+      "title": "Auth Assertions",
+      "type": "array"
+    },
+    "ci": {
+      "$ref": "#/$defs/Ci",
+      "default": {
+        "allow_as_of_override": true
+      }
+    },
+    "evidence_caps": {
+      "additionalProperties": {
+        "enum": [
+          "full",
+          "partial",
+          "none"
+        ],
+        "type": "string"
+      },
+      "default": {},
+      "title": "Evidence Caps",
+      "type": "object"
+    },
+    "lexicons": {
+      "additionalProperties": {
+        "additionalProperties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "default": {},
+      "title": "Lexicons",
+      "type": "object"
+    },
+    "packs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Optional exact version pins.",
+      "title": "Packs",
+      "type": "object"
+    },
+    "patterns": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "default": {},
+      "title": "Patterns",
+      "type": "object"
+    },
+    "policy": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "default": {},
+      "title": "Policy",
+      "type": "object"
+    },
+    "profile": {
+      "default": "conversation",
+      "enum": [
+        "transcript",
+        "conversation",
+        "full_voice",
+        "synthetic"
+      ],
+      "title": "Profile",
+      "type": "string"
+    },
+    "rules": {
+      "additionalProperties": {
+        "$ref": "#/$defs/RuleOverride"
+      },
+      "default": {},
+      "title": "Rules",
+      "type": "object"
+    },
+    "tools": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ToolSpec"
+      },
+      "default": {},
+      "title": "Tools",
+      "type": "object"
+    },
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "waivers": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Waiver"
+      },
+      "title": "Waivers",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "UserConfig",
+  "type": "object"
+}

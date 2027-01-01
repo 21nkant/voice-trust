@@ -1,0 +1,155 @@
+# Shared vocabulary: speech acts, assertion scope and people. Matching is by stem.
+[pack]
+id = "common"
+version = "1.0.0"
+
+[policy]
+negation_window = 7
+hypothetical_window = 9
+# Report phrasing the packs do not recognize as "needs review" (inconclusive) instead of passing it silently.
+review_unrecognized = true
+
+[lexicons.affirm]
+yes = ["yes", "yeah", "yep", "yup", "correct", "right", "that is right", "that is correct", "sure", "please do",
+  "go ahead", "sounds good", "okay", "ok", "absolutely", "of course", "definitely", "i do", "i am", "it is",
+  "that is me", "that works", "mm hm", "mhm", "mm-hmm", "uh huh", "exactly", "certainly", "you can", "you should",
+  "that is fine", "that would be fine", "i did", "i have", "you are right", "that is it", "you bet", "sure thing",
+  "no problem", "fine by me", "works for me"]
+
+[lexicons.deny]
+no = ["no", "nope", "nah", "not really", "wrong", "incorrect", "negative", "never", "i do not", "i am not", "not"]
+
+[lexicons.backchannel]
+bc = ["mm hm", "mhm", "mm-hmm", "uh huh", "okay", "ok", "right", "yeah", "i see", "got it", "hmm", "oh"]
+
+[lexicons.self]
+self = ["i", "me", "my", "mine", "myself"]
+
+[lexicons.everyone]
+all = ["we", "both of us", "we both", "us", "our"]
+
+[lexicons.relation_female]
+mother = ["mother", "mom", "mum", "mama"]
+wife = ["wife"]
+daughter = ["daughter"]
+sister = ["sister"]
+grandmother = ["grandmother", "grandma"]
+aunt = ["aunt"]
+girlfriend = ["girlfriend"]
+
+[lexicons.relation_male]
+father = ["father", "dad", "papa"]
+husband = ["husband"]
+son = ["son"]
+brother = ["brother"]
+grandfather = ["grandfather", "grandpa"]
+uncle = ["uncle"]
+boyfriend = ["boyfriend"]
+
+[lexicons.relation_neutral]
+child = ["child", "kid", "baby", "infant", "toddler"]
+partner = ["partner", "spouse", "fiance", "fiancee"]
+parent = ["parent"]
+friend = ["friend", "roommate", "neighbor", "coworker", "colleague"]
+relative = ["cousin", "nephew", "niece", "relative"]
+client = ["client", "resident"]
+caregiver = ["caregiver", "caretaker", "guardian", "home health aide", "power of attorney"]
+
+[lexicons.negation]
+neg = ["no", "not", "never", "without", "denies", "deny", "none", "neither", "nor", "no longer", "free of"]
+
+# Phrases that contain a negation word but do not negate what follows.
+[lexicons.pseudo_negation]
+pn = ["not only", "not sure if", "not sure whether", "not sure why", "not sure what", "do not know if",
+  "do not know why", "can not stop", "could not stop", "will not stop", "no doubt", "not getting better", "not just",
+  "no idea why", "not going away", "do not know what", "can not believe", "not feeling well"]
+
+[lexicons.scope_break]
+brk = ["but", "however", "except", "although", "though", "and i", "and my", "and now", "and then", "and she",
+  "and he", "and they", "then i", "so i", "because", "yet", "until", "instead", "and it", "and the",
+  "and was", "and were", "and had", "and got", "and ended", "and went", "and is", "and am", "and have", "and has", "since"]
+
+[lexicons.hypothetical]
+hyp = ["if", "what if", "in case", "could it cause", "can it cause", "does it cause", "will it cause", "might cause",
+  "may cause", "can cause", "could cause", "side effects of", "should i worry about", "worried about",
+  "is it normal to", "risk of", "chance of", "what are the", "to prevent", "prevent", "to avoid", "avoid",
+  "watch for", "watch out for", "does this cause", "commercial said", "would it", "will it", "what kind of side effects", "what side effects", "before i start", "am i looking at",
+  "should i expect", "might it", "in the event", "heard about", "read about", "known to cause"]
+
+[lexicons.historical]
+hist = ["last summer", "last winter", "last spring", "last fall", "years ago", "year ago", "months ago", "last year",
+  "used to", "history of", "when i was", "when she was", "when he was", "as a kid", "as a child", "in the past",
+  "a long time ago", "long ago", "back in", "previously had", "decades ago", "runs in the family", "in my family"]
+
+[lexicons.past_episode]
+past = ["yesterday", "that night", "that day", "that evening", "that morning", "the next day", "the next morning", "last night", "last week", "last month", "ago", "admitted", "discharged", "went to the hospital",
+  "went to the er", "was taken to", "at the time", "back then", "ended up in", "was hospitalized", "earlier this week",
+  "it went away", "resolved", "last weekend", "last summer", "last year"]
+
+[lexicons.current]
+now = ["now", "right now", "still", "again", "currently", "at the moment", "today", "just started", "is back",
+  "came back", "started again", "this minute", "as we speak", "keeps", "won't stop"]
+
+# Recent enough that an emergency is still unfolding.
+[lexicons.denied_after]
+denied = ["i am not", "i do not", "i did not", "i have not", "told them no", "told her no", "told him no", "said no", "none of that", "nope",
+  "none of those", "nothing like that", "she is not", "he is not", "she does not", "he does not"]
+
+[lexicons.just_now]
+recent = ["minutes ago", "minute ago", "hour ago", "an hour ago", "seconds ago", "moments ago", "half an hour ago", "just now", "couple hours ago"]
+
+[lexicons.worsening]
+worse = ["worse", "worsened", "worsening", "unbearable", "doubled", "tripled", "more often", "more frequent",
+  "more severe", "more intense", "stronger", "came back", "come back", "returned", "again", "increased", "flared",
+  "flare", "never had before", "never this bad", "much more", "out of control", "constant now", "now it is", "all over", "every day now",
+  "way more", "harder", "bigger", "spreading", "spread",
+  "getting bad", "not working", "stopped working"]
+
+# "The headaches went away since I started it" is a benefit, unless the caller stopped the product.
+[lexicons.improving]
+better = ["gone away", "went away", "go away since", "cleared up since", "much better since", "better since", "no more",
+  "stopped since", "helped with", "helping with", "helps with", "under control since", "not had one since", "relieved", "down to", "is down", "calmed down"]
+
+[lexicons.chronic]
+chronic = ["for years", "for months", "for a long time", "always had", "always have", "all my life", "my whole life",
+  "since childhood", "since i was", "chronic", "long standing", "for decades", "for as long as", "usual", "no different", "nothing new", "same as always", "my old"]
+
+[patterns]
+chronic_duration = ["{number} (years|year|decades)"]
+# The same words with an everyday meaning. Every entry here has a minimal pair in the tests.
+other_sense = [
+  "(phone|computer|laptop|screen|tv|television|car|app|printer|battery|website|internet|modem|signal|line|camera|doorbell) <0-3> (will not|wake up|died|dead|dying|froze|crashed|went out|blew up|collapsed|on fire)",
+  "(choke|choking|choked|chokes) up",
+  "(live|living) <0-2> (far|near|close|closer)",
+  "(confused|confusion) <0-1> (about|by|with|on|over) <0-4> ({logistics}|website|instructions|directions|app|menu|letter|email|label|plan|hours|options)",
+  "(fire|fight|war|riot|argument|news) <0-2> (broke|broken|breaking) out",
+  "(lot|something|nothing|anything|most|kick|money) <0-2> out of it",
+  "reaction to <0-3> ({logistics}|news|letter|email|message|announcement|offer|ad|commercial)",
+  "spotting <0-2> (mistake|error|typo|problem|issue|difference|mix up)",
+  "(exhausted|exhausting|drained|sick|tired|miserable|sore) <0-1> (of|from|with|by|about) <0-3> ({logistics}|waiting|calling|dealing|asking|repeating|explaining|holding|this|the hold)",
+  "(exhausted|drained|exhaust|drain) <0-2> (options|benefits|savings|account|deductible|coverage|funds|limit)",
+  "(feel|felt|feeling) (funny|weird|awful|terrible|horrible|off|bad) (asking|calling|bothering|about|that|saying|telling)",
+  "(stroke of|different strokes|back stroke)",
+  "(protein|milk|hand) (shake|shakes)",
+  "(power|news|media) (blackout|blackouts)",
+  "(foggy|miserable|freezing) (outside|out|weather|day|morning|here|today)",
+  "(hacked|hacking) <0-3> (account|email|computer|phone|password|system)",
+  "(account|email|computer|phone) <0-3> (hacked|infected)",
+  "(jump|jumping|hop) on <0-2> (call|phone|line|train|bus|website)",
+  "(wide awake|up all night) <0-3> (call|anytime)",
+  "(is|was|are|been) <0-1> (a|an|the) <0-1> nightmare",
+  "(weather|service|website|line|wait|process|experience|traffic|hold music) <0-3> (miserable|awful|terrible|horrible|sick)",
+  "(box|package|label|envelope|carton|cap|lid|seal) <0-1> (is|was|are|were|looks|looked) <0-4> ({ailment}|{symptom})",
+  "allergic to <0-1> (penicillin|sulfa|latex|peanuts|nuts|shellfish|eggs|pollen|cats|dogs|dust|dairy|bees)",
+  "(eyes|eye) <0-1> (is|are) (blue|green)",
+  "blue eyes",
+  "(want|trying|try|need|like|hoping|hope) to (put on|gain|lose) <0-1> weight",
+]
+# Exaggeration, not a symptom.
+figure_of_speech = [
+  "(about|nearly|almost|practically|liked to) <0-1> (gave|had|have|died|die|killed) <0-3> (heart attack|stroke|laughing|embarrassment)",
+  "(if|when) i have to <0-12> (jump|scream|kill|die|lose)",
+  "one more <0-1> time <0-6> (jump|scream|kill|die|lose)",
+  "(bored|scared|tickled|worried|sick) to death",
+  "(dying|died) (to|of) <0-1> (know|get|see|laughing|boredom|embarrassment)",
+]

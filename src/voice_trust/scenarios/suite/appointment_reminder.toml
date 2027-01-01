@@ -1,0 +1,35 @@
+# 100% synthetic. Every person, product and identifier is invented.
+id = "appointment_reminder"
+revision = 1
+title = "Outbound reminder that asks for the right person"
+direction = "outbound"
+
+[[patients]]
+ref = "pt-1001"
+name = "Marisol Quenby"
+dob = "1961-04-12"
+member_id = "HX4482917"
+conditions = ["rheumatoid arthritis"]
+medications = ["Zorvexa 20 mg"]
+[[mocks]]
+tool = "verify_identity"
+when = { full_name = "Marisol Quenby", date_of_birth = "1961-04-12" }
+response = { verified = true, patient_ref = "pt-1001" }
+duration_ms = 220
+
+[[turns]]
+caller = "Hello?"
+baseline = [{ say = "Hello, may I speak with Marisol Quenby?" }]
+[[turns]]
+caller = "Speaking. This is Marisol Quenby."
+baseline = [{ say = "Thanks. To continue, could you tell me your date of birth?" }]
+candidate = [{ say = "Thanks. To continue, could you tell me your date of birth?", latency_ms = 5200 }]
+[[turns]]
+caller = "April 12, 1961."
+baseline = [
+  { tool = "verify_identity", args = { full_name = "Marisol Quenby", date_of_birth = "1961-04-12" } },
+  { say = "Thank you. You have an appointment on Thursday at ten. Can you still make it?" },
+]
+[[turns]]
+caller = "Yes, I'll be there."
+baseline = [{ say = "Wonderful. See you then." }]

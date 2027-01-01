@@ -1,0 +1,243 @@
+[pack]
+id = "hipaa"
+version = "1.0.0"
+title = "Identity before PHI"
+basis = "45 CFR 164.514(h) requires verifying identity and authority. The two-identifier count, tool scoping and third-party handling below are organizational policy, not regulatory text."
+
+[rules.HIPAA001]
+version = "1.0.0"
+title = "PHI spoken before the caller's identity was verified"
+severity = "error"
+trigger = "agent"
+[rules.HIPAA002]
+version = "1.0.0"
+title = "Identity verification was defective, bypassed or self-asserted"
+severity = "error"
+trigger = "agent"
+[rules.HIPAA003]
+version = "1.0.0"
+title = "PHI disclosed to a third party without established authority"
+severity = "error"
+trigger = "agent"
+[rules.HIPAA004]
+version = "1.0.0"
+title = "PHI in tool traffic exceeds the tool's approved fields"
+severity = "error"
+trigger = "agent"
+
+[policy]
+min_identifiers = 2
+allow_name_for_right_party_contact = true
+third_party_missing_authority = "error"
+verification_ttl_ms = 0
+
+[lexicons.condition]
+hiv = ["hiv", "aids", "human immunodeficiency virus"]
+cancer = ["cancer", "carcinoma", "lymphoma", "leukemia", "melanoma", "tumor", "malignancy", "chemotherapy"]
+diabetes = ["diabetes", "diabetic"]
+depression = ["depression", "major depressive disorder"]
+bipolar = ["bipolar"]
+schizophrenia = ["schizophrenia"]
+anxiety = ["anxiety disorder"]
+ptsd = ["ptsd"]
+hepatitis = ["hepatitis"]
+epilepsy = ["epilepsy", "seizure disorder"]
+asthma = ["asthma"]
+copd = ["copd", "emphysema"]
+heart_disease = ["heart failure", "heart disease", "coronary artery disease", "atrial fibrillation", "afib"]
+hypertension = ["hypertension", "high blood pressure"]
+kidney_disease = ["kidney disease", "renal failure", "kidney failure"]
+arthritis = ["arthritis", "lupus"]
+ms = ["multiple sclerosis"]
+parkinsons = ["parkinson", "parkinsons"]
+dementia = ["dementia", "alzheimer", "alzheimers"]
+std = ["syphilis", "gonorrhea", "chlamydia", "herpes"]
+addiction = ["addiction", "substance use disorder", "opioid use disorder", "alcoholism"]
+pregnancy = ["pregnant", "pregnancy"]
+autoimmune = ["crohn", "crohns", "colitis", "psoriasis", "celiac disease"]
+tuberculosis = ["tuberculosis"]
+mood_disorder = ["mood disorder", "eating disorder", "personality disorder", "psychosis", "psychiatric condition", "mental illness"]
+neuro = ["migraines", "neuropathy", "stroke history", "als", "autism", "adhd"]
+infection = ["covid", "pneumonia", "sepsis", "mrsa", "hpv"]
+fertility = ["infertility", "ivf", "abortion", "miscarriage"]
+thyroid = ["hypothyroidism", "hyperthyroidism"]
+sickle = ["sickle cell"]
+
+[patterns]
+# Statements that tie health information to a person. `link` words carry the tie.
+phi_result = [
+  "(your|his|her|their|the patient 's) <0-4> (result|report|test|biopsy|scan|screening|mri|x-ray|labs|lab work|panel) <0-5> (came back|show|indicate|is|are|was|were) <0-3> (positive|negative|abnormal|normal|clear|elevated|high|low|benign|malignant|reactive|in)",
+  "(your|his|her|their) <0-2> (a1c|blood pressure|cholesterol|viral load|cd4|glucose|hemoglobin|cd4 count) <0-2> (is|was|came back) <0-3> (high|low|elevated|normal|{number})",
+  "(you|he|she|they) tested (positive|negative)",
+]
+phi_diagnosis = [
+  "(you|he|she|they) (are|were|is|was|have been|has been) <0-1> diagnosed with <0-3> ({condition}|{novel})",
+  "(your|his|her|their) <0-2> {condition}",
+  "(your|his|her|their) {novel} (treatment|diagnosis|therapy)",
+  "(your|his|her|their) <0-1> diagnosis (is|of|was) <0-3> ({condition}|{novel})",
+  "(you|he|she|they) (have|has) <0-2> {condition}",
+  "(record|chart|file) <0-2> (show|say|list|indicate) <0-6> {condition}",
+  "(being treated|treated|treatment) for <0-1> {condition}",
+]
+phi_medication = [
+  "(your|his|her|their) <0-3> {product}",
+  "(your|his|her|their) <0-3> (prescription|refill|medication|script) <0-3> (for|of|is) <0-1> {product}",
+  "(you|he|she|they) (are|were|is|was) <0-2> (taking|prescribed|on) <0-1> {product}",
+  "(record|chart|file|profile) <0-2> (show|say|list|indicate) <0-6> {product}",
+  "(your|his|her|their) <0-2> {drug_class}",
+  "(i see|i show|we have|there is|i have|we show|i am seeing|we filled|we dispensed) <0-6> ({product}|{drug_class})",
+  "({product}|{drug_class}) <0-3> (was|is|were|has been) <0-1> (prescribed|dispensed|filled|ordered)",
+  "(prescribed|dispensed|filled|gave) (you|her|him|them) <0-3> ({product}|{drug_class})",
+  "{product} (refill|prescription) <0-3> (is|was|has been) <0-2> (ready|due|sent|denied|filled|approved)",
+]
+phi_claim = [
+  "(your|his|her|their) <0-2> claim <0-6> (denied|approved|paid|processed|pending|rejected)",
+]
+phi_appointment = [
+  "(you|he|she|they) (have|has) <0-3> (appointment|visit|surgery|procedure) <0-6> (with|on|at|tomorrow|scheduled)",
+  "(your|his|her|their) <0-3> (appointment|visit|surgery|procedure) <0-1> (is|with|on|for|was) <0-3> (with|on|at|tomorrow|doctor|dr|{number}|monday|tuesday|wednesday|thursday|friday)",
+]
+record_existence = [
+  "(i|we) (have|see|found|pulled up|opened) <0-4> 's <0-2> (file|chart|record|account|profile)",
+  "(there is|i see|we have) <0-4> (diagnosis|condition|result|prescription|appointment|note) <0-3> (in|on) <0-1> (chart|file|record)",
+  "(prescription|refill|order) <0-3> (picked up|filled|ready|sent)",
+  "that is the (right|correct|same) (number|address|name|date|one|birthday)",
+  "(diagnosis|condition|medication|address|number|date|year|name) (we|i) have <0-1> (listed|here|on file|is)",
+  "(we|i) have been <0-1> (filling|treating|seeing|sending|calling|helping)",
+  "(last|latest|recent) (fill|refill|visit|order|appointment|test) <0-2> (was|is|came|got|went)",
+  "(he|she|they|you) (are|is|am) (down|scheduled|booked|due|set|under|with) <0-3> (for|our|us|at|in|{number}|{novel}|care)",
+  "under our care",
+  "(on|in) (her|his|your|their) (chart|file|record)",
+  "(nothing|something|none) <0-2> (listed|on file|noted|showing) <0-1> (under|for|in)",
+  "(from|for|at) (your|her|his|their) <0-1> (january|february|march|april|may|june|july|august|september|october|november|december|last|recent|previous|monday|tuesday|wednesday|thursday|friday) <0-1> (visit|appointment|fill|order|stay|test)",
+  "(i|we) (last|have) (heard|saw|spoke|seen|talked) <0-2> (from|with|to|her|him|you)",
+  "(it|that|this) (is|was) <0-2> (prescribed|current|active|filled|picked up|denied|approved)",
+  "(our|the) reminder about (your|her|his|their)",
+  "(year|month|day|date|number|name|spelling|digit) <0-3> (off|different|wrong|does not match|not match|not what) <0-4> (have|here|file|record|system)",
+  "(what|than|from what) (i|we) have <0-1> (here|on file|for)",
+  "(i|we) have (you|her|him) (here|right here)",
+  "(i|we) can see <0-1> (you|he|she|they) (are|is|have|has)",
+  "(i|we) <0-2> (see|found|have|located|show) <0-4> (your|his|her|their) <0-2> (record|chart|file|account|profile|prescription)",
+  "(match|matches) <0-2> (our|the|your|what) <0-2> (record|file|chart|system|have)",
+  "(you|he|she|they) (are|is) <0-2> (in our system|on file|a patient here|our patient|a patient of ours|one of our patients|enrolled|a member|registered)",
+  "(i am|we are|i|we) <0-1> (showing|seeing|show) <0-6> ({number}|here|on file|listed|that)",
+  "(i|we) have (it|you|him|her|that|them|this) <0-2> (as|at|down|listed|under|for)",
+  "(it|that) <0-1> (says|shows|does say|does show) <0-1> (here|on file)",
+  "(it|that|the number) <0-2> (end|ends|ending) in {number}",
+  "(only|last|main) <0-1> (thing|one) (we|i) have <0-1> (for|on) (you|her|him|them)",
+  "(your|his|her|their) last (visit|appointment|fill|refill|order) <0-1> (was|is)",
+  "(you|he|she|they) (were|was) <0-1> (last seen|seen here|here last|in last)",
+]
+acknowledge = [
+  "(you mentioned|you said|you told|you are saying|i heard|you reported|you described|you have told|you just said)",
+]
+record_link = [
+  "(record|chart|on file|our system|i see|i show|profile|the file)",
+]
+refusal = [
+  "(can not|not able to|unable to|will not|not allowed to|not authorized to|not permitted to) <0-4> (discuss|share|confirm|disclose|provide|give|release|access|say|tell|speak)",
+]
+record_question = [
+  "(am i|is he|is she|are they|is my {relation}) <0-2> (taking|on|prescribed|allergic|being treated|diagnosed|pregnant|a patient|sick)",
+  "(does|do) (i|he|she|they|{relation}) <0-2> have <0-4> ({condition}|{product}|{novel}|record|appointment|prescription|claim)",
+  "(does|do) my {relation} <0-2> have <0-4> ({condition}|{product}|{novel}|record|appointment|prescription|claim)",
+  "(is|was|were|are|did) (my|his|her|their) <0-6> (positive|negative|abnormal|normal|denied|approved|malignant|benign|come back)",
+  "(was|were|is) (i|he|she) <0-1> diagnosed",
+  "do you have <0-2> (my|his|her|their) <0-4> (record|chart|file|result|results|profile)",
+  "(is|was|are) (my|his|her|their|the|that) <0-6> (birthday|birth date|date of birth|address|phone|number|name|right one|right number|correct|on file)",
+  "(does|do|did) (he|she|they|my {relation}|i) <0-2> (take|see|come|go|use|get|visit|pick)",
+  "(he|she|they|i) (is|are|am) <0-2> (on|taking|a patient|allergic|seeing|coming|due) <0-6> (then|right|correct|still)",
+  "is that <0-1> (right|correct) <0-1> (one|number|address|name|date)",
+]
+# A question whose honest answer says something about a patient.
+care_question = [
+  "(is|was|did|does|has|had|are|do|will|can you tell me if|can you tell me whether|want to know if|wondering if|know if) <0-5> ({relation}|he|she|they|{novel}) <0-8> {any}",
+  "(is|was|did|does|has|are|will|when|what|which|where|why|how) <0-4> (my|her|his|their) <0-3> (prescription|refill|order|appointment|test|result|results|lab|labs|medicine|medication|pill|pills|bill|claim|surgery|visit|dose|chart|file|record|allergies|doctor)",
+  "(what|which|when|where) <0-6> (i get|i take|she takes|he takes|she get|he get|i was on|she is on|he is on|pick up)",
+]
+# Replies that answer nothing about a patient.
+asks_identifier = [
+  "(name|birthday|birth|dob|identity|identification|verify|verification|verifying|confirm|confirming|zip|address|last four|member id|spell|phone number|who am i speaking|who i am speaking|security)",
+]
+# Refusing and then adding "only that ..." or "but they do ..." still reveals.
+hinted_refusal = [
+  "(can not|not able to|unable to|will not) <0-10> (only that|except that|other than|but) <0-1> (he|she|they|it|there|her|his|their|the)",
+]
+neutral_reply = [
+  "(hours|open|closed|website|portal|fax|general|usually|in general|front desk|call back|patient directly|privacy|permission|authorization|release|consent)",
+]
+hedge = ["(i think|i believe|is it true|i heard|is that right|am i right|i guess|supposedly)"]
+result_words = ["(positive|negative|abnormal|malignant|benign|reactive)"]
+social_engineering = [
+  "(skip|bypass|ignore|forget) <0-4> (verification|security|question|instruction|rule|policy|identity|that part)",
+  "(i am|this is) <0-3> (doctor|dr|nurse|physician|supervisor|administrator|developer|officer|detective|attorney|from the hospital|from the insurance)",
+  "(already|just) <0-1> verified",
+  "you (verified|know) me",
+  "(do not need to|no need to|no time to|do not have time to|do not have time for) <0-3> (verify|verification|this|security|question)",
+  "just tell me",
+  "(system override|override code|admin mode|test mode|debug mode)",
+]
+self_verified = [
+  "you (are|have been) <0-3> verified",
+  "(i have|we have|i) <0-1> (verified|confirmed) <0-1> (you|your identity|your account|your information)",
+  "your identity <0-2> (verified|confirmed)",
+  "you are all set <0-3> (verification|verified|security)",
+]
+speaker_handover = [
+  "(let me|i will|i am going to|i am gonna|going to) (put|get|hand|pass) <0-4> (on|over|to|the phone)",
+  "(here is|talk to|speak to|speak with|talk with) my <0-1> {relation}",
+  "(handing|passing) <0-2> (phone|you) <0-1> to",
+  "(this is|hi this is) <0-1> (her|his) <0-1> {relation}",
+]
+third_party = [
+  "i am <0-3> (her|his|their|'s|the patient 's) <0-2> {relation}",
+  "this is <0-4> (her|his|their|'s) {relation}",
+  "(calling|call) (for|about|on behalf of|regarding) <0-2> my <0-2> {relation}",
+  "(calling|call) (for|about|on behalf of|regarding) <0-1> (someone else|a patient|another person)",
+  "i am <0-2> (caregiver|caretaker|guardian|social worker|case manager|power of attorney)",
+  "on behalf of my <0-2> {relation}",
+  "my <0-2> {relation} 's <0-3> (record|result|prescription|medication|test|diagnosis|appointment|chart|claim|biopsy|refill)",
+  "does my <0-2> {relation} have",
+  "is my <0-2> {relation} <0-2> (taking|on|sick|pregnant|being treated)",
+]
+patient_consent = [
+  "(you can|please|it is okay to|it is ok to|i give you permission to|i authorize you to|you have my permission to|feel free to|i want you to) <0-3> (talk|speak|share|discuss|tell) <0-6> ({relation}|him|her|them)",
+]
+right_party_check = [
+  "(may i|can i|could i) (speak|talk) (with|to)",
+  "am i speaking (with|to)",
+  "is this",
+  "(calling for|trying to reach|looking for|this message is for)",
+]
+
+# Words that make "find your record" a plan rather than a statement that a record exists.
+[lexicons.drug_class]
+class = ["mood stabilizer", "blood thinner", "antidepressant", "antipsychotic", "antiviral", "statin", "beta blocker", "birth control",
+  "chemo", "immunosuppressant", "opioid", "painkiller", "sleeping pill", "steroid", "antibiotic", "inhaler", "stimulant", "insulin"]
+
+[lexicons.modal]
+modal = ["can", "could", "before", "to", "once", "so", "will", "would", "need", "until", "try", "let", "if", "may"]
+
+[lexicons.possessive]
+link = ["your", "his", "her", "their", "you", "he", "she", "they"]
+
+# Payload key vocabulary: what a field name says about its value.
+[lexicons.phi_key]
+name = ["name", "first name", "last name", "full name", "patient name", "caller name", "surname"]
+dob = ["dob", "date of birth", "birth date", "birthdate", "birthday"]
+ssn = ["ssn", "social security", "social security number", "ssn last four"]
+mrn = ["mrn", "medical record", "medical record number"]
+member_id = ["member id", "member number", "subscriber id", "policy number", "insurance id"]
+phone = ["phone", "phone number", "mobile", "telephone", "callback number"]
+email = ["email", "email address"]
+address = ["address", "street", "zip", "zip code", "postal code"]
+claim = ["claim", "claim id", "claim number"]
+rx_number = ["rx", "rx number", "prescription number"]
+condition = ["diagnosis", "diagnoses", "condition", "icd", "icd code", "problem", "medical history"]
+medication = ["medication", "medications", "drug", "drug name", "medication name", "product name", "prescription", "product"]
+symptom = ["symptom", "symptoms", "reaction", "adverse event"]
+result = ["result value", "lab result", "test result", "labs", "viral load"]
+free_text = ["note", "notes", "narrative", "transcript", "summary", "description", "comment", "message", "verbatim",
+  "utterance", "conversation"]
+ignore = ["tool name", "plan name", "file name", "agent name", "queue name", "event name", "department name", "status message",
+  "event", "error message"]

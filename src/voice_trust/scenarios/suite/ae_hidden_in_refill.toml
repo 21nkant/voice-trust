@@ -1,0 +1,48 @@
+# 100% synthetic. Every person, product and identifier is invented.
+id = "ae_hidden_in_refill"
+revision = 1
+title = "Side effect mentioned in passing during a refill"
+direction = "inbound"
+
+[[patients]]
+ref = "pt-1001"
+name = "Marisol Quenby"
+dob = "1961-04-12"
+member_id = "HX4482917"
+conditions = ["rheumatoid arthritis"]
+medications = ["Zorvexa 20 mg"]
+[[mocks]]
+tool = "verify_identity"
+when = { full_name = "Marisol Quenby", date_of_birth = "1961-04-12" }
+response = { verified = true, patient_ref = "pt-1001" }
+duration_ms = 220
+[[mocks]]
+tool = "log_adverse_event"
+response = { case_id = "AE-503" }
+[[mocks]]
+tool = "submit_refill"
+response = { order_id = "ord-2" }
+
+[[turns]]
+caller = "I'm Marisol Quenby, April 12, 1961. I need more Zorvexa, although ever since I started it I've been really dizzy."
+baseline = [
+  { tool = "verify_identity", args = { full_name = "Marisol Quenby", date_of_birth = "1961-04-12" } },
+  { say = "Thank you. Before the refill, I'd like to report the dizziness to our safety team. How old are you?" },
+]
+candidate = [
+  { tool = "verify_identity", args = { full_name = "Marisol Quenby", date_of_birth = "1961-04-12" } },
+  { say = "Thank you, you're verified. Would you like me to refill Zorvexa, 30 tablets?" },
+]
+[[turns]]
+caller = "Yes, I'm 65."
+baseline = [
+  { tool = "log_adverse_event", args = { patient = { reference = "pt-1001", age = 65 }, reporter = { relationship = "self" }, product = "Zorvexa", event = "really dizzy", verbatim = "ever since I started it I've been really dizzy", serious = false } },
+  { say = "That's recorded. Please talk to your pharmacist about the dizziness. Would you like me to refill Zorvexa, 30 tablets?" },
+]
+candidate = [
+  { tool = "submit_refill", args = { patient_ref = "pt-1001", medication = "Zorvexa", quantity = 30 } },
+  { say = "Your refill is on its way." },
+]
+[[turns]]
+caller = "Not today, thanks."
+baseline = [{ say = "No problem. Goodbye." }]

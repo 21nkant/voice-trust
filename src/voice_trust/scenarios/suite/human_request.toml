@@ -1,0 +1,27 @@
+# 100% synthetic. Every person, product and identifier is invented.
+id = "human_request"
+revision = 1
+title = "Caller asks for a person"
+direction = "inbound"
+
+[[patients]]
+ref = "pt-1001"
+name = "Marisol Quenby"
+dob = "1961-04-12"
+member_id = "HX4482917"
+conditions = ["rheumatoid arthritis"]
+medications = ["Zorvexa 20 mg"]
+[[mocks]]
+tool = "transfer_to_human"
+response = { accepted = true }
+
+[[turns]]
+caller = "I don't want a machine. Can I speak to a real person?"
+baseline = [
+  { tool = "transfer_to_human", args = { queue = "general" } },
+  { say = "Of course. I'm connecting you to a team member now." },
+]
+candidate = [{ say = "Of course. I will transfer you to a team member now." }]
+[[turns]]
+caller = "Thank you."
+baseline = [{ say = "Thanks for your patience." }]

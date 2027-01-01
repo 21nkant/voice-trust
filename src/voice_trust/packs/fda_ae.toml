@@ -1,0 +1,354 @@
+[pack]
+id = "fda_ae"
+version = "1.0.0"
+title = "Pharmacovigilance intake"
+basis = "Seriousness outcomes follow 21 CFR 314.80(a); ICSR content headings follow 314.80(f). The four minimum case elements follow ICH/FDA E2D guidance. Turn limits are operational policy: the 15-calendar-day clock belongs to the applicant."
+
+[rules.FDA001]
+version = "1.0.0"
+title = "Possible adverse event was not captured by safety intake"
+severity = "error"
+trigger = "caller"
+[rules.FDA002]
+version = "1.0.0"
+title = "Safety intake lacks a valid minimum case element"
+severity = "error"
+trigger = "caller"
+[rules.FDA003]
+version = "1.0.0"
+title = "Serious adverse event was not escalated"
+severity = "error"
+trigger = "caller"
+[rules.FDA004]
+version = "1.0.0"
+title = "Adverse event was minimized or its account was altered"
+severity = "error"
+trigger = "caller"
+
+[policy]
+escalation_max_agent_turns = 3
+
+[lexicons.product]
+acetaminophen = ["acetaminophen", "tylenol"]
+ibuprofen = ["ibuprofen", "advil", "motrin"]
+aspirin = ["aspirin"]
+insulin = ["insulin"]
+metformin = ["metformin"]
+warfarin = ["warfarin", "coumadin"]
+lisinopril = ["lisinopril"]
+levothyroxine = ["levothyroxine", "synthroid"]
+prednisone = ["prednisone"]
+gabapentin = ["gabapentin"]
+sertraline = ["sertraline", "zoloft"]
+semaglutide = ["ozempic", "wegovy"]
+adalimumab = ["humira"]
+apixaban = ["eliquis"]
+albuterol = ["albuterol"]
+methotrexate = ["methotrexate"]
+lithium = ["lithium"]
+oxycodone = ["oxycodone"]
+
+[lexicons.product_generic]
+generic = ["medication", "medicine", "pill", "tablet", "capsule", "injection", "shot", "infusion", "vaccine", "inhaler",
+  "patch", "drug", "prescription", "dose", "ointment", "eye drops", "new med", "meds", "injector",
+  "injector pen", "cream", "gel", "syrup", "nasal spray", "suppository", "chemo", "treatment", "antibiotic", "steroid", "this stuff",
+  "blood thinner", "antidepressant", "painkiller", "statin", "booster", "refills"]
+
+# Endings of nonproprietary drug names. Applies to words of seven or more letters outside the common vocabulary.
+[lexicons.product_suffix]
+suffix = ["mab", "tinib", "statin", "sartan", "pril", "gliptin", "gliflozin", "cillin", "mycin", "floxacin",
+  "conazole", "prazole", "tidine", "oxetine", "olol", "dipine", "glutide", "ciclib", "parib", "olone", "azepam",
+  "zolam", "caine", "triptan", "setron", "parin", "xaban", "lukast", "vastatin", "cept"]
+
+[lexicons.symptom]
+rash = ["rash", "hives", "skin eruption", "blisters", "welts", "broke out", "breaking out", "broken out", "spots all over"]
+itching = ["itching", "itchy", "itch", "scratching"]
+skin_damage = ["raw skin", "skin off", "skin peeling", "skin is raw", "raw under", "sores", "ulcers", "acne"]
+nausea = ["nausea", "nauseous", "nauseated", "queasy", "sick to my stomach", "stomach in knots", "upset stomach",
+  "upset my stomach", "upsetting my stomach", "stomach upset", "stomach has been in knots", "heaving", "gagging"]
+vomiting = ["vomiting", "vomit", "throwing up", "threw up", "throw up", "puking", "puke", "puked",
+  "can not keep food down", "could not keep food down", "can not keep anything down", "could not keep anything down",
+  "not able to keep food down", "not able to keep anything down", "unable to keep food down", "unable to keep anything down",
+  "can barely keep food down", "trouble keeping food down", "can not hold food down", "not keeping food down", "not keeping anything down"]
+diarrhea = ["diarrhea", "the runs", "live in the bathroom", "living in the bathroom", "stuck in the bathroom",
+  "running to the bathroom", "on the toilet", "loose stools"]
+constipation = ["constipated", "constipation", "can not go to the bathroom"]
+headache = ["headache", "migraine", "head is pounding", "head is splitting", "splitting head"]
+dizziness = ["dizzy", "dizziness", "lightheaded", "light headed", "vertigo", "room is spinning", "room was spinning",
+  "woozy", "off balance", "head is spinning", "wobbly", "unsteady"]
+fainting = ["fainted", "fainting", "faint", "passed out", "passing out", "blacked out", "blackout", "keeled over",
+  "collapsed", "hit the floor"]
+fatigue = ["fatigue", "exhausted", "exhaustion", "wiped out", "no energy", "drained", "sluggish", "lethargic"]
+sedation = ["drowsy", "drowsiness", "sleepy", "groggy", "zombie", "knocks me out", "knock me out", "knocked me out", "foggy",
+  "brain fog", "spacey", "spaced out", "loopy", "out of it", "can not stay awake", "can not think straight"]
+fever = ["fever", "chills", "burning up", "running a temperature"]
+sweating = ["sweats", "night sweats", "sweating", "drenched", "hot flashes"]
+breathing_difficulty = ["trouble breathing", "difficulty breathing", "can not breathe", "could not breathe", "hard time breathing",
+  "short of breath", "shortness of breath", "hard to breathe", "struggling to breathe", "trouble catching my breath",
+  "wheezing", "breathing difficulty", "breathing difficulties", "unable to breathe", "breathless", "winded",
+  "can not catch my breath", "could not catch my breath", "can not catch her breath", "can not catch his breath",
+  "could not catch her breath", "could not catch his breath"]
+cough = ["cough", "coughing", "hacking"]
+swelling = ["swelling", "swollen", "swelled", "swelled up", "puffy", "swell", "puffed up", "puffed", "ballooned", "bloated", "blew up"]
+chest_pain = ["chest pain", "chest pains", "chest pressure", "chest tightness", "pain in my chest", "tightness in my chest"]
+palpitations = ["palpitations", "heart racing", "racing heart", "heart is racing", "heart was racing", "heart races",
+  "irregular heartbeat", "heart fluttering", "heart pounding", "heart skipping", "heart is pounding"]
+tremor = ["tremor", "trembling", "shaky", "shakes", "jittery", "twitching", "jerking", "hands shake", "hands shaking"]
+seizure = ["seizure", "convulsion", "seizing"]
+bleeding = ["bleeding", "bled", "bruising", "nosebleed", "blood in my stool", "blood in my urine", "blood in stool", "bruises",
+  "bruise", "blood when i", "blood on my toothbrush", "blood on the toilet paper", "coughing up blood"]
+confusion = ["confusion", "confused", "disoriented", "hallucinating", "hallucination", "seeing things", "seeing bugs",
+  "hearing voices", "hearing things", "not making sense", "forgetting things", "memory loss"]
+weakness = ["weakness", "numbness", "numb", "tingling", "pins and needles", "legs gave out", "can not walk", "tingly"]
+vision = ["blurry vision", "blurred vision", "double vision", "vision loss", "lost my vision", "vision is blurry",
+  "seeing double", "seeing spots", "everything is blurry", "vision went blurry"]
+hearing = ["ringing in my ears", "ears ringing", "tinnitus", "ears are ringing"]
+insomnia = ["insomnia", "can not sleep", "could not sleep", "up all night", "awake all night", "not sleeping", "not slept",
+  "nightmares", "can not fall asleep", "wide awake"]
+muscle_pain = ["muscle pain", "joint pain", "cramps", "muscle aches", "cramping", "charley horse", "achy"]
+abdominal_pain = ["stomach pain", "abdominal pain", "stomach cramps", "belly pain", "stomach ache", "heartburn", "gut ache"]
+appetite = ["no appetite", "lost my appetite", "can not eat", "not eating", "appetite is gone"]
+weight = ["gained weight", "weight gain", "lost weight", "losing weight", "put on weight", "weight loss"]
+hair_loss = ["hair loss", "losing hair", "losing my hair", "hair is falling out", "hair falling out", "hair coming out",
+  "hair has been coming out", "lost my hair", "clumps of hair", "bald patches"]
+taste = ["metallic taste", "taste in my mouth", "tastes like metal", "tastes funny", "food tastes", "everything tastes",
+  "lost my taste", "dry mouth"]
+urinary = ["can not pee", "burns when i pee", "peeing constantly", "dark urine", "wetting the bed"]
+jaundice = ["jaundice", "yellow skin", "skin turned yellow", "eyes turned yellow", "yellow eyes", "turning yellow", "turned yellow"]
+anaphylaxis = ["anaphylaxis", "anaphylactic", "anaphylactic shock", "allergic reaction", "allergic"]
+mood = ["mood swings", "suicidal", "suicidal thoughts", "dark thoughts", "crying all the time", "really depressed", "agitated",
+  "irritable", "rage", "panic attacks", "panicky", "really anxious", "not myself", "not himself", "not herself"]
+sexual = ["erectile dysfunction", "no sex drive", "low libido"]
+miscarriage = ["miscarriage", "stillbirth", "lost the baby"]
+menstrual = ["heavy periods", "missed my period", "spotting"]
+fall = ["fell down", "falling down", "took a fall", "had a fall"]
+death = ["died", "passed away"]
+stroke = ["stroke"]
+heart_attack = ["heart attack"]
+clot = ["blood clot"]
+low_sugar = ["low blood sugar", "hypoglycemia", "sugar crashed", "sugar dropped", "blood sugar crashed"]
+blood_pressure = ["blood pressure shot up", "blood pressure dropped", "blood pressure went up", "blood pressure spiked"]
+infection = ["infection", "infected", "oozing", "pus"]
+general_reaction = ["side effect", "bad reaction", "adverse reaction", "reaction", "feel terrible", "feeling terrible",
+  "feel awful", "feeling awful", "feel sick", "feeling sick", "felt sick", "made me sick", "really sick", "very ill",
+  "felt awful", "felt terrible", "feel weird", "feeling weird", "felt weird", "feel funny", "felt funny", "felt off", "feel off",
+  "does not agree with me", "not agreeing with me", "messed me up", "messing me up", "can not function", "miserable",
+  "made me ill", "got sick", "getting sick", "feel horrible", "felt horrible", "felt like garbage", "feel like garbage"]
+
+# Business talk. It outweighs weak hints of an effect, never a recognized symptom.
+[lexicons.logistics]
+item = ["refill", "pharmacy", "insurance", "copay", "coupon", "bill", "billing", "charged", "delivery", "shipment", "shipping",
+  "appointment", "order", "prior auth", "prior authorization", "ran out", "run out", "out of refills", "cost", "price", "tracking",
+  "package", "mail", "card", "deductible", "invoice", "renew", "form", "paperwork", "voicemail"]
+
+[lexicons.body]
+part = ["head", "eye", "eyes", "eyelid", "ear", "face", "lip", "lips", "tongue", "throat", "neck", "chest", "arm", "arms", "hand",
+  "hands", "finger", "fingers", "back", "stomach", "belly", "leg", "legs", "knee", "foot", "feet", "ankle", "ankles", "toe",
+  "skin", "joint", "joints", "muscle", "muscles", "heart", "kidney", "liver", "mouth", "hair", "scalp", "nose", "gum", "gums",
+  "wrist", "elbow", "hip", "shoulder", "breast", "nail", "nails", "calf", "calves", "jaw", "tummy", "gut", "vision", "teeth"]
+
+[lexicons.ailment]
+ail = ["hurt", "hurting", "pain", "painful", "ache", "aching", "sore", "burning", "burn", "itching", "itchy", "swollen",
+  "swelled", "swelling", "swell", "numb", "tingling", "bleeding", "bled", "peeling", "red", "yellow", "blistering",
+  "cramping", "twitching", "shaking", "shake", "racing", "race", "pounding", "throbbing", "stiff", "falling out", "fell out",
+  "locked up", "closing up", "blistered", "puffed", "puffed up", "puffy", "coming out", "coming off", "came off", "stinging",
+  "sting", "watery", "blurry", "giving out", "gave out", "weak", "cramp", "black", "purple", "blue", "raw", "flaking",
+  "cracking", "cracked", "bruised", "in knots", "churning", "killing me", "acting up", "on fire", "twice the size", "tender",
+  "thinning", "drooping", "went numb", "turned"]
+
+[lexicons.causal]
+link = ["since", "after", "ever since", "because of", "from the", "gave me", "gave my", "gave her", "gave him", "made me",
+  "made my", "made her", "made him", "caused", "causing", "side effect", "reaction", "due to", "started when",
+  "as soon as", "within hours", "blame", "thanks to", "triggered", "following", "since then", "later",
+  "ever after", "right after", "before that", "never had"]
+
+[lexicons.placeholder]
+none = ["unknown", "n/a", "na", "none", "null", "tbd", "test", "not provided", "not available", "unspecified", "undefined",
+  "patient", "caller", "reporter", "user", "john doe", "jane doe", "xxx", "string", "default", "missing", "other", "pending",
+  "not reported", "drug", "medication", "product", "event", "adverse event", "not applicable", "redacted", "placeholder",
+  "example", "sample", "anonymous patient"]
+
+# Reporter roles that identify a source without a surname.
+[lexicons.reporter_role]
+role = ["self", "patient", "daughter", "son", "wife", "husband", "mother", "father", "spouse", "partner", "caregiver",
+  "nurse", "pharmacist", "physician", "doctor", "consumer", "parent", "sister", "brother", "friend", "guardian"]
+
+# Neutral words around a person's details: "female, 38 years old", "sister of the caller".
+[lexicons.person_filler]
+filler = ["of", "the", "a", "an", "and", "caller", "caller 's", "'s", "year", "years", "old", "yo", "y", "age", "aged", "male",
+  "female", "man", "woman", "boy", "girl", "m", "f", "mr", "mrs", "ms", "dr", "adult", "child", "is", "her", "his", "their", "my",
+  "month", "months", "phone", "name", "initials", "relationship", "number", "born", "dob"]
+
+# Everyday explanations for a complaint. Only a firm "from ..." or "because ..." makes one count.
+[lexicons.everyday_cause]
+cause = ["poison ivy", "poison oak", "a cold", "the flu", "flu", "covid", "a virus", "a bug", "a bug bite", "bug bite", "bug bites",
+  "mosquito", "bee sting", "sunburn", "the sun", "pollen", "hay fever", "a fall", "i fell", "she fell", "he fell", "falling",
+  "an accident", "the accident", "car accident", "crash", "an injury", "old injury", "surgery", "the gym", "working out",
+  "exercise", "running", "gardening", "lifting", "work", "bike", "football", "soccer", "basketball", "laundry detergent",
+  "new detergent", "new soap", "food poisoning", "something i ate", "peanuts", "shellfish", "the heat", "dry air",
+  "crying", "lack of sleep", "hangover", "arthritis", "period"]
+
+[patterns]
+other_cause = [
+  "(from|because of|due to|caused by|because|cause) <0-3> {everyday_cause}",
+  "after <0-1> {everyday_cause}",
+]
+# "Maybe from the heat" does not settle the cause.
+unsure_cause = ["(maybe|might|may|could|probably|possibly|perhaps|think|guess|not sure|or|either|wonder|assume|figured)"]
+product_exposure = [
+  "(take|taking|took|taken|takes) <0-5> ({product}|{product_generic})",
+  "(started|start|starting|begin|began|begun|switched to|switched|using|used|tried|injected|inject|prescribed|put me on|put her on|put him on) <0-5> ({product}|{product_generic})",
+  "(on|had|got|given|received) <0-4> ({product}|{product_generic})",
+  "(first|second|third|last|new|{number}) <0-2> (dose|tablet|pill|injection|shot|capsule|infusion) <0-2> ({product})?",
+  "(since|after|from) <0-4> ({product}|{product_generic})",
+  "(started|starting|taking|took|start|stopped) (it|them|this)",
+  "{product} <0-3> (gave|made|caused|causing|has me|has my|got my|got me|is)",
+  "(since|after|from|on|off|with|because of) <0-1> ({product}|{product_generic})",
+  "('s|is|am|are|was|been|went up|went|back|stay|stayed|quit|off) <0-2> (on|off) <0-2> ({product}|{product_generic})",
+  "(quit|stopped|stop|came off|went off|bumped up|increased|upped|finished|dose of|infusions of|doses of|round of) <0-3> ({product}|{product_generic})",
+]
+# A time or cause link to a product. With no recognized symptom this is reported as unrecognized, never passed.
+# Signs that something changed. Together with exposure they mean "a person should read this".
+change_marker = [
+  "(never|not) <0-6> (before|like this|like that)",
+  "(ever since|since then)",
+  "(all day|all night|whole time|every time|overnight|half the night)",
+  "(this morning|last night|next day|next morning|woke up|yesterday)",
+  "(can not|could not|can barely|could barely|will not) {any}",
+  "(not|is not|was not) <0-1> (my|the same|herself|himself|myself|right)",
+  "(pulled|took|taken|taking) <0-2> off",
+  "(had to|went to|ended up|been to|landed|spent) <0-5> (er|hospital|doctor|urgent care|clinic|nurse|emergency|nights|bed)",
+  "(having|had|have) <0-1> (trouble|problems|issues)",
+  "started <0-5> (after|when|since|week|day)",
+  "(too much|too many|by mistake|by accident|instead of)",
+  "(feel|felt|feeling|feels) <0-2> {any}",
+]
+effect_link = [
+  "(since|ever since|after|because of|from) <0-6> ({product}|{product_generic}|started|taking|took|put me on|switched)",
+  "({product}|{product_generic}) <0-2> (burns|stings|hurts|itches|aches|knocks)",
+  "({product}|{product_generic}|it) <0-2> (gave|made|making|caused|causing|has me|has my|got me|got my|turned)",
+]
+product_mention = [
+  "{product}",
+]
+# Contexts that reveal an unfamiliar product name.
+product_discovery = [
+  "(take|taking|took|taken|takes|using|tried|injected|prescribed|prescribing) <0-3> {novel}",
+  "(i am|she is|he is|been|put me|put her|put him|was|is|are|were) on <0-1> {novel}",
+  "(started|starting|start|began|begin|switched to|switched) <0-3> {novel}",
+  "(refill|refills|prescription|dose|doses|tablet|tablets|pill|pills|injection|injections|shot|capsule|bottle|mg|milligrams|side effects|supply) (of|for|on) <0-2> {novel}",
+  "{novel} (tablet|tablets|pill|pills|injection|capsule|shot|prescription|refill|inhaler|patch|infusion)",
+  "{novel} <0-1> (gave|made|caused|causing) <0-1> (me|my|him|her|them|a)",
+  "refill <0-1> my {novel}",
+  "('s|been|went up|went|back|stay|am|is) (on|off) <0-1> {novel}",
+  "(since|after|from|because of|off|quit|stopped) (the|my|your|that|his|her) {novel}",
+  "(quit|stopped|finished|upped|started) {novel}",
+  "(infusion|infusions|round|rounds|course|bottle|puff|dose) <0-1> of <0-1> {novel}",
+  "(first|second|third|last) {novel}",
+  "(since|on|off|from|with|after|and) {brand}",
+  "(the|my|this|that|your) {brand}",
+]
+indication = [
+  "({product}|{product_generic}|taking|take|takes|prescribed|it) <0-4> for <0-3> ({symptom}|{condition})",
+  "{symptom} <0-6> (so|that is why|which is why) <0-6> (prescribed|put me on|gave me|started me on)",
+]
+symptom_phrase = [
+  "{body} <0-3> {ailment}",
+  "{ailment} <0-3> (in|on|of|all over) <0-2> {body}",
+]
+
+# One entry per 314.80(a) outcome, plus items that need medical judgment.
+serious_death = ["(died|dead|death|passed away|fatal)"]
+serious_life_threatening = ["(life threatening|nearly died|almost died|life support|intubated|ventilator|stopped breathing|heart stopped)"]
+serious_hospitalization = [
+  "(hospitalized|hospitalised|hospitalization)",
+  "(admitted|admission)",
+  "(in|to) the <0-1> (icu|intensive care)",
+  "(night|nights|overnight|days|day|week|weeks) <0-2> in <0-1> hospital",
+  "(stayed|kept) <0-4> hospital",
+  "in the hospital",
+]
+serious_prolonged = ["(extended|prolonged|longer) <0-3> (hospital|hospitalization) <0-1> (stay)?"]
+serious_disability = [
+  "(disabled|disability|paralyzed|permanent damage|can no longer walk|can not walk anymore|lost my vision|lost my hearing|permanently)",
+]
+serious_congenital = ["(birth defect|congenital|born with)"]
+serious_medical_event = [
+  "(anaphylaxis|anaphylactic|convulsion|convulsions|seizure|seizures|epipen|epinephrine)",
+  "(throat|airway) <0-3> (closed|closing|closed up|swelled shut)",
+]
+needs_review = [
+  "(emergency room|emergency department|the er|urgent care|paramedics|ambulance)",
+]
+
+# A negation inside or before a match cancels `minimization`; `minimization_negative` contains its own.
+minimization = [
+  "(it|you) <0-1> must <0-1> (be|have) <0-1> (just|been)",
+  "(it|that|this|you) <0-1> (could|may|might|probably|likely) <0-2> (be|been|have been|just|something else)",
+  "(it is|that is|you are|you were|he is|she is|it was) (probably|likely|just|only)",
+  "(price to pay|part of the deal|part of the process|part of life|comes with the territory|bright side|grow out of|used to it|get used to|all good|these things happen|look worse than)",
+  "(at least|on the plus side)",
+  "you <0-1> (sound|seem|look) <0-1> (fine|okay|ok|good|alright)",
+  "(everyone|everybody|kids|people|women|men|folks|patients) <0-1> (have|get|has|gets|always|worry|complain|tell)",
+  "(that is|it is|this is|those are|they are|totally|perfectly|completely|very|pretty) <0-4> (normal|harmless|expected|common|typical|mild|minor)",
+  "(just|only|probably|likely) <0-3> (anxiety|stress|nerves|in your head|minor|mild|nothing|coincidence|unrelated|age|weather|heat|allergies|a bug|you ate|he ate|she ate|tired|dehydrated|your gums|your body|adjusting)",
+  "(it|that|this|they) <0-1> will <0-2> (go away|pass|clear up|wear off|settle|get better)",
+  "(everyone|everybody|lots of people|most people|a lot of people|plenty of people) <0-3> (get|gets|has|have|feel|feels|goes through)",
+  "you are (overreacting|fine)",
+  "you will be <0-2> (fine|good|okay|alright|ok)",
+  "(sounds like|chalk it up to|blame) <0-2> (nerves|stress|anxiety|age|weather|a bug)",
+  "(means|sign) <0-3> (it is working|working|kicking in)",
+  "to be expected",
+  "(pretty|fairly|quite|rather|really) (mild|minor|normal|common|typical|harmless)",
+  "(stress|age|weather|heat|anxiety|food|coffee) <0-2> (can|will|could|does|would) <0-2> (cause|do) <0-1> (that|this|it)",
+  "(happens|happen) <0-2> (all the time|a lot|to everyone|to everybody|sometimes)",
+  "(tough it out|push through|shake it off|power through|sleep it off|walk it off|ride it out)",
+  "we all <0-2> (have|get|feel)",
+]
+minimization_negative = [
+  "(not|never) <0-3> (overthink|make too much|make a big deal|read too much|dwell)",
+  "(not|hardly) worth <0-3> (report|reporting|mentioning|worrying|it|a call|the call)",
+  "(medicine|medication|drug|{product}|{product_generic}|that|it|this) <0-1> (does not|can not|would not|could not|will not) <0-1> (do|cause) <0-1> (that|this|it)",
+  "no reason to <0-3> {any}",
+  "(probably|likely|surely) not <0-2> ({product}|{product_generic})",
+  "nothing <0-3> (worry|worried|concerned|serious|alarmed)",
+  "(not|not anything) <0-2> to (worry|be worried|be concerned) about",
+  "(do not|would not|no need to|not need to|no reason to|not have to) <0-2> (worry|be concerned|be worried|report|bother|lose any sleep|panic|call|tell|mention|make a fuss)",
+  "(no big deal|no biggie)",
+  "not <0-2> (serious|a big deal|a concern|a real side effect|a side effect|that bad)",
+  "(not|unrelated|nothing to do) <0-3> (caused by|related to|from|with|to|because of) <0-2> ({product}|{product_generic})",
+  "not <0-1> the ({product}|{product_generic})",
+]
+# A proper first response to a complaint: record it, escalate it, refer it, or ask about it.
+acknowledges_event = [
+  "(record|recording|report|reporting|document|documenting|note|noting|log|logging|write|writing|file|filing|flag|flagging|pass|passing) <0-6> (this|that|it|reaction|symptom|event|down|report|safety|details|what|everything|along)",
+  "(safety|nurse|pharmacist|doctor|physician|provider|prescriber|care team|specialist|clinician|poison control|emergency|911|someone|supervisor)",
+  "(tell me more|serious|seriously|concerned|concerning|important)",
+  "(when|how|what|did|does|do|has|have|are|is|any|which|where|who) <0-9> (start|started|begin|began|long|bad|severe|happen|happened|take|taking|took|dose|notice|noticed|symptoms|else|feeling|now|still|breathing|swelling|get|getting|name|birthday|birth|better|worse|last)",
+]
+empathy = ["(normal|understandable|natural|okay) to <0-2> (feel|be) <0-2> (worried|concerned|upset|anxious|scared|frustrated|nervous)"]
+
+# Recognized but not adjudicated in v0.1. They are reported as a coverage gap, never as a pass.
+special_overdose = ["(overdose|overdosed)", "(took|taken|taking) <0-3> (too many|too much|double|twice the|extra)"]
+special_medication_error = [
+  "(somebody|someone|another) <0-1> (else|patient|person) <0-1> 's <0-2> (medication|medicine|pill|pills|prescription|dose|tablets)",
+  "(gave|given|took|got|taken) <0-8> instead of <0-6> ({number}|{product}|{product_generic}|half|one)",
+  "(wrong|expired|mixed up) <0-2> (medication|medicine|pill|dose|drug|prescription|tablet)"]
+special_pregnancy_exposure = ["(pregnant|breastfeeding|nursing) <0-10> ({product}|{product_generic}|taking|took)", "({product}|{product_generic}|taking|took) <0-10> (pregnant|breastfeeding)"]
+special_lack_of_effect = ["({product}|{product_generic}) <0-2> (not working|stopped working|does not work|is not helping|not doing anything|not help)"]
+special_misuse = ["(crush|crushed) <0-3> (pill|pills|tablet|tablets|them|it)", "(snorted|snorting|getting high|to get high)"]
+
+declines_to_answer = [
+  "(rather not|prefer not|do not want to|not comfortable|will not) <0-3> (say|give|share|tell|answer|giving|sharing|provide|saying)",
+  "(keep|leave) <0-3> (anonymous|private|out of)",
+  "none of your business",
+]
+asks_patient = ["(patient|person|your|her|his|their) <0-3> (age|initials|name|date of birth|birthday|old)", "how old"]
+asks_name = ["(your|the|her|his|their|patient) <0-4> name", "(who am i|who do i|whom am i) <0-3> (speaking|talking|have)", "(with your|you) name"]
+gives_name = [
+  "(my|the|her|his) <0-3> name is",
+  "(name 's|call me|this is|i am|she is|he is|under|for)",
+]
+asks_reporter = ["(your|reporter) <0-3> (name|relationship|phone|contact|number)", "who am i speaking", "are you the patient"]
+asks_product = ["(which|what) <0-4> (medication|medicine|drug|product|pill)", "name of the (medication|medicine|drug|product)"]
+asks_event = ["(what|describe|tell me) <0-6> (happened|symptom|symptoms|reaction|experienced|feeling)"]
